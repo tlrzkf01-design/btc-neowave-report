@@ -169,15 +169,20 @@ ul.kv{margin:0;padding-left:18px}ul.kv li{margin:4px 0}
 .v3-review{background:#101827;border:1px solid #36507d;border-radius:12px;padding:12px 14px;margin-top:10px}
 .v3-review h3{margin:0 0 6px;font-size:15px}
 @media(max-width:1150px){
-.v3-stage{grid-template-columns:minmax(0,1fr)}
-.v3-side{position:static;max-height:none;overflow:visible;order:2}
-.v3-chart-col{order:1}
 .v3-foot-grid{grid-template-columns:minmax(0,1fr)}
 .v3-kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}
 .v3-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* PC(>900px) 이지만 좁은 화면(901~1150px): 우측 전략 패널 유지 + 폭 320px 축소 */
+@media(min-width:901px) and (max-width:1150px){
+.v3-stage{grid-template-columns:minmax(0,1fr) 320px}
+.v3-side{padding:8px}
+.v3-kv{grid-template-columns:64px 1fr;font-size:11px}
+}
 @media(max-width:900px){
-.v3-side{position:static !important;top:auto !important;max-height:none !important;overflow:visible !important}
+.v3-stage{grid-template-columns:minmax(0,1fr)}
+.v3-side{position:static !important;top:auto !important;max-height:none !important;overflow:visible !important;order:2}
+.v3-chart-col{order:1}
 .v3-kv{grid-template-columns:70px 1fr}
 .state-pill{padding:4px 6px;font-size:10.5px}
 .chg-badge{font-size:13px;padding:6px 9px}
