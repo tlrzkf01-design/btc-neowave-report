@@ -6,8 +6,8 @@
  "source_total": 300,
  "removed_no_icon": 71,
  "status_counts": {
-  "counted": 1,
-  "uncountable": 6,
+  "counted": 0,
+  "uncountable": 7,
   "pending": 222
  },
  "icon_note": "모든 아이콘은 공개 소스(CoinCap assets / Binance bnbstatic / Financial Modeling Prep)에서 HTTP 200 + image/* + 이미지 디코딩 검증 후 64px WebP data URI로 임베드. 검증 실패 종목은 목록에서 제거함.",
@@ -455,8 +455,8 @@
    "change24h": -0.01914,
    "high24h": 47422.3,
    "low24h": 45488.6,
-   "status": "counted",
-   "reason": "닐리 정밀 작도 완료 — 가·나·다 3시나리오 (기존 검증 보고서)",
+   "status": "uncountable",
+   "reason": "카운팅 불가 — 앞 파동 재검토 필요 · 상위 B파(42,482.4) 이후 전수 재분류 채택 0건 (후보 33건 + 1,204조합)",
    "href": "index.html",
    "icon": "data:image/webp;base64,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",
    "icon_src": "https://assets.coincap.io/assets/icons/btc@2x.png",
