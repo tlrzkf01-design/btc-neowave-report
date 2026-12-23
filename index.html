@@ -279,6 +279,14 @@ body.chart-fs #rsiStrip{flex:0 0 auto}
 .chart-box{position:relative}
 #chartStage{position:relative;width:100%;height:clamp(340px,56vh,620px);min-height:300px}
 #rsiStrip{border-top:1px solid #18233a}
+/* ---------- 📈 RSI(14) 보조 차트 패널 + 리사이즈 바 (#63303) — 메인 차트 바로 아래 · RSI 카드 탭 바로 위 ---------- */
+#rsiResizeBar{position:relative;height:14px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:#05080d;border-top:1px solid #18233a;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none}
+#rsiResizeBar::before{content:"";width:46px;height:4px;border-radius:2px;background:#3b4b63;transition:background .12s}
+#rsiResizeBar:hover::before,#rsiResizeBar:focus-visible::before,#rsiResizeBar.dragging::before{background:#e2e8f0}
+#rsiResizeBar.dragging{background:#0a1019}
+#rsiPane{position:relative;height:110px;flex:0 0 auto;background:#000;overflow:hidden}
+#rsiChart{display:block;width:100%;height:100%;touch-action:none}
+body.chart-fs #rsiResizeBar,body.chart-fs #rsiPane{flex:0 0 auto}
 .ov-note{font-size:11px;color:#7d8ea6;line-height:1.4;padding:5px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fab{display:none}
 @media (max-width:900px){
@@ -417,6 +425,10 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
       <canvas id="chart"></canvas>
       <div id="hud"></div>
     </main>
+    <div id="rsiResizeBar" role="separator" aria-orientation="horizontal" aria-label="RSI 차트 높이 조절" aria-valuemin="56" aria-valuemax="300" aria-valuenow="110" tabindex="0" title="위아래로 드래그해서 RSI 차트 크기 조절"></div>
+    <div id="rsiPane" aria-label="RSI(14) 보조 차트">
+      <canvas id="rsiChart"></canvas>
+    </div>
 <div id="rsiStrip" role="group" aria-label="실시간 RSI(14) 과매수·과매도 상태 — 5m·15m·1H·4H·1D·1W · 누르면 해당 차트로 전환">
   <button type="button" class="rsi-pill neutral" data-rsi="5m" title="5분봉 차트로 전환"><span class="tf">5m</span><span class="val">—</span><span class="st">…</span></button>
   <button type="button" class="rsi-pill neutral" data-rsi="15m" title="15분봉 차트로 전환"><span class="tf">15m</span><span class="val">—</span><span class="st">…</span></button>
@@ -1631,6 +1643,7 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
       ctx.fillStyle = '#0b0e11'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(tl, ttx + 5, H - ly.th + 11);
     }
+    drawRsi();   // 📈 RSI(14) 보조 차트 패널 (#63303) — 메인 차트와 같은 view/cross 로 1:1 동기화
   }
 
   function stateLabel(){
@@ -2049,6 +2062,7 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
     measureOverlay();
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    if (typeof resizeRsi === 'function') resizeRsi(false);
     reqDraw(); updateHud();
   }
   window.addEventListener('resize', function(){ resize(false); });
@@ -2087,6 +2101,23 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
     }
     if (al === 0) return ag === 0 ? 50 : 100;
     return 100 - 100 / (1 + ag / al);
+  }
+  // Wilder RSI(14) 전체 시계열 (#63303) — 보조 차트 패널용 · 첫 RSI_PERIOD개(0~13)는 null · 14번째 봉부터 값 (rsiWilder 와 동일 수식)
+  function rsiWilderSeries(closes){
+    var n = closes.length, out = new Array(n), i;
+    for (i = 0; i < n; i++) out[i] = null;
+    if (n < RSI_PERIOD + 1) return out;
+    var g = 0, l = 0, df;
+    for (i = 1; i <= RSI_PERIOD; i++){ df = closes[i] - closes[i - 1]; if (df >= 0) g += df; else l -= df; }
+    var ag = g / RSI_PERIOD, al = l / RSI_PERIOD;
+    out[RSI_PERIOD] = (al === 0) ? (ag === 0 ? 50 : 100) : (100 - 100 / (1 + ag / al));
+    for (i = RSI_PERIOD + 1; i < n; i++){
+      df = closes[i] - closes[i - 1];
+      ag = (ag * (RSI_PERIOD - 1) + (df > 0 ? df : 0)) / RSI_PERIOD;
+      al = (al * (RSI_PERIOD - 1) + (df < 0 ? -df : 0)) / RSI_PERIOD;
+      out[i] = (al === 0) ? (ag === 0 ? 50 : 100) : (100 - 100 / (1 + ag / al));
+    }
+    return out;
   }
   function rsiBucket(v){ return v >= 70 ? 'over' : (v <= 30 ? 'under' : 'neutral'); }
   function rsiWord(v){ return v >= 70 ? '과매수' : (v <= 30 ? '과매도' : '중립'); }
@@ -2222,6 +2253,210 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
       pickTF(pill.getAttribute('data-rsi'));
     });
   });
+
+  // =========================================================================
+  // 📈 RSI(14) 보조 차트 패널 (#63303) — 메인 차트 바로 아래 · RSI 카드 탭 바로 위
+  // · 현재 선택 시간봉 캔들로 Wilder RSI(14) 전체 시계열 계산 (하단 RSI 바 동일 수식)
+  // · 메인 차트와 X축 1:1 동기화 (보이는 봉 범위·팬·줌·시간봉 전환·실시간 최신봉·십자선 X좌표)
+  // · 과매수 70 / 과매도 30 = 찐한 흰색 점선 · RSI 선 = 진한 분홍 #ff2e8f · 축·라벨 흰색
+  // · 리사이즈 바 드래그(PC 마우스 + 모바일 터치) → 56~300px · localStorage 'nw_rsi_h'
+  // =========================================================================
+  var RSI_H_MIN = 56, RSI_H_MAX = 300, RSI_H_DEF = 110, RSI_H_KEY = 'nw_rsi_h';
+  var RSI_COL = { line: '#ff2e8f', axis: '#ffffff', text: '#ffffff' };
+  var rsiPaneEl = document.getElementById('rsiPane');
+  var rsiBarEl = document.getElementById('rsiResizeBar');
+  var rsiCv = document.getElementById('rsiChart');
+  var rctx = rsiCv ? rsiCv.getContext('2d') : null;
+  var rW = 0, rH = 0, rDPR = 1, rLastW = 0, rLastH = 0;
+  var rsiH = RSI_H_DEF;
+  var rsiSeriesCache = { key: '', series: null, lastVal: null };
+  var rsiDrag = null;
+  try {
+    var _rsiH0 = parseInt(localStorage.getItem(RSI_H_KEY), 10);
+    if (isFinite(_rsiH0)) rsiH = clamp(_rsiH0, RSI_H_MIN, RSI_H_MAX);
+  } catch (e) {}
+  if (rsiPaneEl) rsiPaneEl.style.height = rsiH + 'px';
+  if (rsiBarEl) rsiBarEl.setAttribute('aria-valuenow', String(Math.round(rsiH)));
+
+  function rsiLayout(){
+    var aw = rW >= 900 ? 176 : (rW >= 600 ? 128 : 88);   // 메인 차트 layout() 과 동일한 우측축 폭 → X축 1:1
+    var R = Math.max(60, rW - aw);
+    var top = 12, bot = rH - 8;
+    return { R: R, aw: aw, top: top, bot: bot, plotH: Math.max(8, bot - top) };
+  }
+  function rsiRRect(g, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  function rsiGetSeries(){
+    var d = tfData(), c = d && d.candles;
+    if (!c || !c.length) return null;
+    var last = c.length - 1;
+    var key = activeTF + '|' + c.length + '|' + c[last][0] + '|' + c[last][4];
+    if (rsiSeriesCache.key === key && rsiSeriesCache.series) return rsiSeriesCache;
+    var closes = new Array(c.length);
+    for (var i = 0; i < c.length; i++) closes[i] = c[i][4];
+    var series = rsiWilderSeries(closes);
+    var lv = series[last];
+    rsiSeriesCache = { key: key, series: series, lastVal: (lv === null || lv === undefined || !isFinite(lv)) ? null : lv };
+    return rsiSeriesCache;
+  }
+  function rsiSetHeight(h, persist){
+    h = clamp(Math.round(Number(h) || RSI_H_DEF), RSI_H_MIN, RSI_H_MAX);
+    rsiH = h;
+    if (rsiPaneEl) rsiPaneEl.style.height = h + 'px';
+    if (rsiBarEl) rsiBarEl.setAttribute('aria-valuenow', String(h));
+    if (persist){ try { localStorage.setItem(RSI_H_KEY, String(h)); } catch (e) {} }
+    resizeRsi(true);
+  }
+  function resizeRsi(force){
+    if (!rsiPaneEl || !rsiCv) return;
+    var r = rsiPaneEl.getBoundingClientRect();
+    var w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    var dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    if (!force && w === rLastW && h === rLastH && dpr === rDPR) return;
+    rLastW = w; rLastH = h; rW = w; rH = h; rDPR = dpr;
+    rsiCv.width = Math.round(w * dpr); rsiCv.height = Math.round(h * dpr);
+    rsiCv.style.width = w + 'px'; rsiCv.style.height = h + 'px';
+    reqDraw();
+  }
+  function drawRsi(){
+    if (!rctx || !rW || !rH) return;
+    rctx.setTransform(rDPR, 0, 0, rDPR, 0, 0);
+    rctx.fillStyle = '#000';
+    rctx.fillRect(0, 0, rW, rH);
+    var d = tfData(), c = d && d.candles;
+    if (!c || !c.length) return;
+    var last = c.length - 1;
+    var ly = rsiLayout(), R = ly.R, top = ly.top, bot = ly.bot, plotH = ly.plotH;
+    function yOf(v){ return top + (100 - v) / 100 * plotH; }
+    var cache = rsiGetSeries(); if (!cache) return;
+    var series = cache.series, lastVal = cache.lastVal;
+    var barW = R / view.bars;
+    var i0 = Math.max(0, Math.floor(view.right - view.bars) - 1);
+    var i1 = Math.min(last, Math.ceil(view.right) + 1);
+
+    // 플롯(왼쪽) 클립 — 70/30 점선 + RSI 선
+    rctx.save();
+    rctx.beginPath(); rctx.rect(0, 0, R, rH); rctx.clip();
+    // 과매수(70) · 과매도(30) 기준선: 찐한 흰색 점선
+    rctx.strokeStyle = RSI_COL.axis; rctx.lineWidth = 1.6; rctx.setLineDash([5, 4]);
+    [70, 30].forEach(function(v){
+      var y = Math.round(yOf(v) * 2) / 2;
+      rctx.beginPath(); rctx.moveTo(0, y); rctx.lineTo(R, y); rctx.stroke();
+    });
+    rctx.setLineDash([]);
+    // RSI(14) 선: 진한 분홍 실선 (메인 차트와 같은 x = R - (view.right - (i+0.5)) * barW)
+    rctx.strokeStyle = RSI_COL.line; rctx.lineWidth = 1.9; rctx.lineJoin = 'round'; rctx.lineCap = 'round';
+    rctx.beginPath();
+    var started = false;
+    for (var i = i0; i <= i1; i++){
+      var v = series[i];
+      if (v === null || v === undefined || !isFinite(v)){ started = false; continue; }
+      var x = R - (view.right - (i + 0.5)) * barW;
+      var y = yOf(v);
+      if (!started){ rctx.moveTo(x, y); started = true; } else rctx.lineTo(x, y);
+    }
+    rctx.stroke();
+    rctx.restore();
+
+    // 우측 가격축(0~100) — 흰색 눈금·라벨·테두리
+    rctx.strokeStyle = 'rgba(255,255,255,0.85)'; rctx.lineWidth = 1;
+    rctx.beginPath(); rctx.moveTo(R + 0.5, 0); rctx.lineTo(R + 0.5, rH); rctx.stroke();
+    rctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    rctx.beginPath(); rctx.moveTo(0, 0.5); rctx.lineTo(R + 0.5, 0.5); rctx.stroke();
+    rctx.beginPath(); rctx.moveTo(0, rH - 0.5); rctx.lineTo(rW, rH - 0.5); rctx.stroke();
+    rctx.fillStyle = RSI_COL.text;
+    rctx.textAlign = 'left'; rctx.textBaseline = 'middle';
+    var tickFs = rW < 600 ? 9 : 10.5;
+    rctx.font = '700 ' + tickFs + 'px ' + MONO;
+    var ticks = [100, 70, 30, 0];
+    for (var ti = 0; ti < ticks.length; ti++){
+      var tv = ticks[ti], ty = clamp(yOf(tv), 7, rH - 8);
+      rctx.fillText(String(tv), R + 6, ty);
+    }
+    if (ly.aw >= 110){
+      rctx.font = '700 9px ' + FONT;
+      rctx.fillStyle = 'rgba(255,255,255,0.78)';
+      rctx.fillText('과매수', R + 32, clamp(yOf(70), 8, rH - 9));
+      rctx.fillText('과매도', R + 32, clamp(yOf(30), 8, rH - 9));
+    }
+
+    // 좌상단 흰색 라벨: RSI(14) · 현재값
+    var labTxt = 'RSI(14)' + (lastVal !== null ? ' · ' + lastVal.toFixed(1) : ' · —');
+    rctx.font = '800 ' + (rW < 600 ? 10.5 : 11.5) + 'px ' + FONT;
+    var labW = rctx.measureText(labTxt).width;
+    rctx.fillStyle = 'rgba(0,0,0,0.72)';
+    rctx.fillRect(4, 2, labW + 10, 15);
+    rctx.fillStyle = RSI_COL.text; rctx.textAlign = 'left'; rctx.textBaseline = 'top';
+    rctx.fillText(labTxt, 9, 4);
+
+    // 우측 현재값 배지 (분홍 배경 + 흰 글씨)
+    if (lastVal !== null){
+      var by = clamp(yOf(lastVal), top + 8, Math.max(top + 8, bot - 8));
+      var btxt = lastVal.toFixed(1);
+      rctx.font = '800 ' + (rW < 600 ? 10.5 : 11.5) + 'px ' + MONO;
+      var btw = Math.ceil(rctx.measureText(btxt).width);
+      var bw = Math.min(Math.max(30, ly.aw - 8), btw + 14), bh = 18;
+      var bx = Math.max(R + 4, rW - bw - 4);   // 축 맨 오른쪽 정렬 → 눈금 0·30·70·100 글자와 안 겹침
+      rctx.fillStyle = RSI_COL.line; rsiRRect(rctx, bx, by - bh / 2, bw, bh, 4); rctx.fill();
+      rctx.fillStyle = '#ffffff'; rctx.textAlign = 'left'; rctx.textBaseline = 'middle';
+      rctx.fillText(btxt, bx + 7, by + 0.5);
+    }
+
+    // 십자선 X좌표 1:1 동기화 (메인 차트 cross.x 그대로 · 봉 중심 스냅도 동일)
+    if (cross.on && cross.x >= 0 && cross.x <= R){
+      var idx = Math.round(view.right - (R - cross.x) / barW - 0.5);
+      var inBar = idx >= 0 && idx <= last;
+      var sxp = inBar ? (R - (view.right - (idx + 0.5)) * barW) : cross.x;
+      rctx.strokeStyle = 'rgba(203,213,225,0.5)'; rctx.lineWidth = 1;
+      rctx.beginPath(); rctx.moveTo(sxp + 0.5, 0); rctx.lineTo(sxp + 0.5, rH); rctx.stroke();
+      var hv = inBar ? series[idx] : null;
+      if (hv !== null && hv !== undefined && isFinite(hv)){
+        var hy = yOf(hv);
+        rctx.beginPath(); rctx.arc(sxp, hy, 3.2, 0, Math.PI * 2);
+        rctx.fillStyle = RSI_COL.line; rctx.fill();
+        rctx.lineWidth = 1.4; rctx.strokeStyle = '#ffffff'; rctx.stroke();
+      }
+    }
+  }
+  if (rsiBarEl){
+    rsiBarEl.addEventListener('pointerdown', function(e){
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      rsiDrag = { id: e.pointerId, sy: e.clientY, h0: rsiH };
+      try { rsiBarEl.setPointerCapture(e.pointerId); } catch (err) {}
+      rsiBarEl.classList.add('dragging');
+      if (e.cancelable) e.preventDefault();
+    });
+    rsiBarEl.addEventListener('pointermove', function(e){
+      if (!rsiDrag || e.pointerId !== rsiDrag.id) return;
+      var nH = clamp(rsiDrag.h0 + (rsiDrag.sy - e.clientY), RSI_H_MIN, RSI_H_MAX);
+      if (Math.abs(nH - rsiH) >= 0.5) rsiSetHeight(nH, false);
+      if (e.cancelable) e.preventDefault();
+    });
+    function rsiDragEnd(e){
+      if (!rsiDrag || e.pointerId !== rsiDrag.id) return;
+      rsiDrag = null;
+      rsiBarEl.classList.remove('dragging');
+      try { localStorage.setItem(RSI_H_KEY, String(Math.round(rsiH))); } catch (err) {}
+    }
+    rsiBarEl.addEventListener('pointerup', rsiDragEnd);
+    rsiBarEl.addEventListener('pointercancel', rsiDragEnd);
+    rsiBarEl.addEventListener('touchstart', function(e){ e.preventDefault(); }, { passive: false });
+    rsiBarEl.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
+    rsiBarEl.addEventListener('keydown', function(e){
+      if (e.key === 'ArrowUp'){ rsiSetHeight(rsiH + 10, true); e.preventDefault(); }
+      else if (e.key === 'ArrowDown'){ rsiSetHeight(rsiH - 10, true); e.preventDefault(); }
+    });
+    if (window.ResizeObserver) new ResizeObserver(function(){ resizeRsi(false); }).observe(rsiPaneEl);
+  }
+  resizeRsi(true);
 
   // =====================================================================
   // 🏆 시나리오 신뢰도 등급(S/A/B/C) + ⛶ 전체화면 + 👣 풋프린트 확정신호 툴팁
@@ -2735,7 +2970,50 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
                tip: (document.getElementById('fpTip') || {}).className || '', tipText: (document.getElementById('fpTip') || {}).innerText || '',
                live: { busy: FP_LIVE.busy, ts: FP_LIVE.ts, tf: FP_LIVE.tf, err: FP_LIVE.err, added: FP_LIVE.added } };
     },
-    getFsState: function(){ return { on: document.body.classList.contains('chart-fs'), stage: (function(){ var r = stage.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), t: Math.round(r.top) }; })(), rsi: (function(){ var r = document.getElementById('rsiStrip').getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), h: Math.round(r.height) }; })() }; }
+    getFsState: function(){ return { on: document.body.classList.contains('chart-fs'), stage: (function(){ var r = stage.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), t: Math.round(r.top) }; })(), rsi: (function(){ var r = document.getElementById('rsiStrip').getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), h: Math.round(r.height) }; })(), pane: (function(){ var r = document.getElementById('rsiPane').getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), h: Math.round(r.height) }; })() }; },
+    /* 📈 RSI(14) 보조 차트 패널 (#63303) 검증용 */
+    getRsiPaneState: function(){
+      var cache = rsiGetSeries();
+      var ly = rW ? rsiLayout() : null;
+      var pr = rsiPaneEl ? rsiPaneEl.getBoundingClientRect() : null;
+      var br = rsiBarEl ? rsiBarEl.getBoundingClientRect() : null;
+      var sr = document.getElementById('rsiStrip').getBoundingClientRect();
+      var str = stage.getBoundingClientRect();
+      return {
+        tf: activeTF, w: rW, h: rH, dpr: rDPR, R: ly ? ly.R : null, top: ly ? ly.top : null, bot: ly ? ly.bot : null,
+        lastVal: cache ? cache.lastVal : null, seriesLen: cache && cache.series ? cache.series.length : 0,
+        storedH: (function(){ try { return localStorage.getItem(RSI_H_KEY); } catch (e) { return null; } })(),
+        pane: pr ? { x: Math.round(pr.x), y: Math.round(pr.y), w: Math.round(pr.width), h: Math.round(pr.height), b: Math.round(pr.bottom) } : null,
+        bar: br ? { x: Math.round(br.x), y: Math.round(br.y), w: Math.round(br.width), h: Math.round(br.height) } : null,
+        stage: { x: Math.round(str.x), y: Math.round(str.y), w: Math.round(str.width), h: Math.round(str.height), b: Math.round(str.bottom) },
+        strip: { t: Math.round(sr.top), b: Math.round(sr.bottom), h: Math.round(sr.height) },
+        colors: { line: RSI_COL.line, axis: RSI_COL.axis, text: RSI_COL.text },
+        view: { right: view.right, bars: view.bars },
+        cross: { on: cross.on, x: cross.x, y: cross.y },
+        fullscreen: document.body.classList.contains('chart-fs'),
+        ariaNow: rsiBarEl ? rsiBarEl.getAttribute('aria-valuenow') : null
+      };
+    },
+    getRsiMap: function(){
+      var cache = rsiGetSeries(), d = tfData(), c = d && d.candles;
+      if (!cache || !c || !c.length || !rW) return null;
+      var ly = rsiLayout(), barW = ly.R / view.bars, last = c.length - 1;
+      var i0 = Math.max(0, Math.floor(view.right - view.bars) - 1), i1 = Math.min(last, Math.ceil(view.right) + 1);
+      var pts = [];
+      for (var i = i0; i <= i1; i++){
+        var v = cache.series[i]; if (v === null || v === undefined || !isFinite(v)) continue;
+        var x = ly.R - (view.right - (i + 0.5)) * barW;
+        pts.push({ i: i, x: Math.round(x * 100) / 100, y: Math.round((ly.top + (100 - v) / 100 * ly.plotH) * 100) / 100, v: Math.round(v * 100) / 100 });
+      }
+      var mly = layout();
+      var mainX = function(i){ return mly.R - (view.right - (i + 0.5)) * (mly.R / view.bars); };
+      return {
+        tf: activeTF, R: ly.R, mainR: mly.R, top: ly.top, bot: ly.bot, h: rH, w: rW, n: pts.length,
+        lastVal: cache.lastVal, first: pts[0] || null, last: pts[pts.length - 1] || null,
+        lastBar: { idx: last, x: mainX(last), y: pts.length ? pts[pts.length - 1].y : null, v: cache.series[last] },
+        pts: pts
+      };
+    }
   };
   resize(true);
   setTF('1D');
