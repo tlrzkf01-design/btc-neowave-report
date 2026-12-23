@@ -57,12 +57,14 @@ button{font-family:inherit;touch-action:manipulation}
 .chip.off i{background:#64748b}
 .ov-note{font-size:11px;color:#7d8ea6;pointer-events:none;line-height:1.35;padding:0 2px}
 @media (max-width:900px){.ov-note{font-size:10.5px}}
-#btnReset,#btnYAuto{pointer-events:auto;height:30px;padding:0 10px;border-radius:8px;background:rgba(10,16,26,.86);border:1px solid #24324a;color:#cfd9e6;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;flex:0 0 auto;touch-action:manipulation}
+#btnReset,#btnYAuto,#btnCross{pointer-events:auto;height:30px;padding:0 10px;border-radius:8px;background:rgba(10,16,26,.86);border:1px solid #24324a;color:#cfd9e6;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;flex:0 0 auto;touch-action:manipulation}
+#btnCross.on{background:linear-gradient(180deg,#e5c158 0%,#b88e28 100%);border-color:#f8dfa0;color:#0a0b0e;box-shadow:0 0 14px rgba(212,175,55,.38)}
+#liveState.live{color:#34d399;font-weight:800}
 @media (max-width:900px){
   .overlay-top{top:4px;left:4px;right:4px;gap:3px}
   .seg button{height:32px;padding:0 7px;font-size:14px}
   .chip{height:32px;font-size:14px;padding:0 8px}
-  #btnReset,#btnYAuto{height:32px;padding:0 9px;font-size:14px}
+  #btnReset,#btnYAuto,#btnCross{height:32px;padding:0 9px;font-size:14px}
 }
 #hud{position:absolute;left:6px;bottom:28px;max-width:calc(100% - 12px);padding:3px 8px;border-radius:7px;background:rgba(5,9,15,.78);border:1px solid #1c2940;color:#b9c6d8;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:5}
 #hud b{color:#f1f5f9;font-weight:700}
@@ -164,7 +166,7 @@ button{font-family:inherit;touch-action:manipulation}
 <header id="topbar">
   <div class="tb-left">
     <div class="tb-brand"><b>BTCUSDT</b><span>닐리 엘리엇 v6.2<span class="hide-sm"> · 4타임프레임</span></span></div>
-    <div class="tb-price"><span id="livePrice">47,193.20</span><small>USDT · 스냅</small></div>
+    <div class="tb-price"><span id="livePrice">47,193.20</span><small id="liveState">USDT · 스냅</small></div>
     <div class="tb-meta" id="metaTime">미니앱 동일 스냅 2026-12-23 11:49:39 KST · run 2026-12-23_1149</div>
   </div>
   <div id="tfTabs" role="tablist" aria-label="타임프레임"><button type="button" role="tab" data-tf="1H" class="">1H</button><button type="button" role="tab" data-tf="4H" class="">4H</button><button type="button" role="tab" data-tf="1D" class="active">1D</button><button type="button" role="tab" data-tf="1W" class="">1W</button></div>
@@ -175,15 +177,15 @@ button{font-family:inherit;touch-action:manipulation}
   <div class="overlay-top">
     <div class="ov-row">
       <div class="seg" id="catSeg" role="group" aria-label="시나리오 선택">
-        <button type="button" data-cat="CAT1" class="active">① 종결</button>
+        <button type="button" data-cat="CAT1">① 종결</button>
         <button type="button" data-cat="CAT2">② 미종결</button>
-        <button type="button" data-cat="BOTH">①+② 겹침</button>
+        <button type="button" data-cat="BOTH" class="active">①+② 겹침</button>
       </div>
       <div class="seg" id="modeSeg" role="group" aria-label="작도 모드">
-        <button type="button" data-mode="base" class="active">기본 작도</button>
+        <button type="button" data-mode="base">기본 작도</button>
         <button type="button" data-mode="bull6">상승 6개</button>
         <button type="button" data-mode="bear6">하락 6개</button>
-        <button type="button" data-mode="both">상승+하락</button>
+        <button type="button" data-mode="both" class="active">상승+하락</button>
       </div>
     </div>
     <div class="ov-row">
@@ -200,6 +202,7 @@ button{font-family:inherit;touch-action:manipulation}
         <button type="button" class="chip off" data-f="vp"><i style="background:#64748b"></i>VAH·POC·VAL</button>
         <button type="button" class="chip off" data-f="vol"><i style="background:#26a69a"></i>물량</button>
       </div>
+      <button type="button" id="btnCross" aria-pressed="false" title="십자선 켜기 · 켜면 한 손가락 드래그로 가격·시간을 짚을 수 있어요">┼ 십자선</button>
       <button type="button" id="btnReset">⟲ 초기화</button>
       <button type="button" id="btnYAuto">↕ 가격축 자동</button>
     </div>
@@ -735,12 +738,13 @@ button{font-family:inherit;touch-action:manipulation}
   var hud = document.getElementById('hud');
   var W = 0, H = 0, DPR = 1;
   var activeTF = '1D';                       // 미니앱과 동일: 기본 1D
-  var V62 = { cat: 'CAT1', mode: 'base' };   // 기본 작도(CAT1) 1개만
+  var V62 = { cat: 'BOTH', mode: 'both' };   // 기본: ①+② 겹침 + 상승+하락 모두 중첩 (토글은 그대로 동작)
   var view = { right: 0, bars: 100 };
   var viewTouched = false;
   var yAxis = { auto: true, center: 0, span: 0 };   // 오른쪽 가격축 드래그 = 수동 Y 스케일
   var filters = { levels: true, zone: true, vp: false, vol: false };
   var cross = { on: false, x: 0, y: 0, pinned: false };
+  var crossMode = false;   // 모바일 [┼ 십자선] 토글: 켜면 한 손가락 드래그 = 십자선 이동(팬 대신)
   var pointers = new Map();
   var dragState = null;
   var rafId = 0;
@@ -767,6 +771,47 @@ button{font-family:inherit;touch-action:manipulation}
     if (mode === 'week') return String(p.y).slice(2) + '-' + p2(p.mo) + '-' + p2(p.d);
     if (mode === 'full') return p.y + '-' + p2(p.mo) + '-' + p2(p.d) + ' ' + p2(p.h) + ':' + p2(p.mi) + ' KST';
     return p2(p.mo) + '-' + p2(p.d) + ' ' + p2(p.h) + ':' + p2(p.mi);
+  }
+
+  // ---------- 1초 실시간 Bitget 퍼블릭 티커 (API 키 0개 · CORS 허용) ----------
+  var LIVE = { px: null, ok: false, busy: false, ts: 0, ind: false };
+  var TICKER_URL = 'https://api.bitget.com/api/v2/mix/market/ticker?productType=USDT-FUTURES&symbol=BTCUSDT';
+  var livePriceEl = document.getElementById('livePrice');
+  var liveStateEl = document.getElementById('liveState');
+  function liveNow(){ var d = tfData(); return (LIVE.ok && LIVE.px > 0) ? LIVE.px : d.live_px; }
+  function crossPct(price){
+    var ref = liveNow();
+    if (!(ref > 0) || !isFinite(price)) return null;
+    var pct = (price - ref) / ref * 100;
+    if (Math.abs(pct) < 0.005) pct = 0;
+    return pct;
+  }
+  function fmtPct(pct){ return pct === null ? '—' : ((pct >= 0 ? '+' : '') + pct.toFixed(2) + '%'); }
+  function applyLiveTick(px){
+    var d = tfData(), c = d.candles, last = c.length - 1;
+    LIVE.px = px; LIVE.ok = true; LIVE.ts = Date.now();
+    if (livePriceEl) livePriceEl.textContent = f2(px);
+    if (!LIVE.ind && liveStateEl){ LIVE.ind = true; liveStateEl.classList.add('live'); liveStateEl.textContent = 'USDT · ● LIVE'; }
+    var r = c[last];
+    if (r){ r[4] = px; if (px > r[2]) r[2] = px; if (px < r[3]) r[3] = px; }   // 마지막 캔들 close·high·low 실시간 갱신
+    reqDraw(); updateHud();
+  }
+  function fetchLiveTick(){
+    if (LIVE.busy || document.hidden) return;
+    LIVE.busy = true;
+    var ctrl = null, to = 0;
+    try { if (window.AbortController){ ctrl = new AbortController(); to = setTimeout(function(){ try { ctrl.abort(); } catch (e) {} }, 4000); } } catch (e) {}
+    fetch(TICKER_URL, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(j){
+        var arr = j && j.data ? j.data : null;
+        var t = Array.isArray(arr) ? arr[0] : arr;
+        var px = t ? Number(t.lastPr || t.markPrice) : NaN;
+        if (!isFinite(px) || px <= 0) throw new Error('bad tick');
+        applyLiveTick(px);
+      })
+      .catch(function(){ /* CORS·네트워크 차단 시 스냅 유지 */ })
+      .then(function(){ LIVE.busy = false; if (to) clearTimeout(to); });
   }
 
   // ---------- 미니앱 오버레이 데이터 접근자 ----------
@@ -1020,14 +1065,14 @@ button{font-family:inherit;touch-action:manipulation}
       // → 1H·4H·1D·1W 어디서 봐도 같은 경로가 같은 픽셀 위치·같은 비율로 그려진다.
       var ex6 = activeExtentPrices(tf);
       if (ex6){ add(ex6[0]); add(ex6[1]); }
-      add(d.live_px);
+      add(liveNow());
     } else if (hasOverlayTF(tf)){
       // 기본 작도: 활성 시나리오(박스·경로) + 현재가만으로 Y 범위 고정 (그 TF의 작도 기준 · 1H는 4H 투영)
       activeScens().forEach(addBoxes);
       if (filters.levels) activeLevels(d).forEach(function(lv){ add(lv.price); });
       if (filters.vp){ add(d.vah); add(d.poc); add(d.val); }
       activePathDefs(tf).forEach(function(P){ (P.pts || []).forEach(function(pt){ add(Number(pt.price)); }); });
-      add(d.live_px);
+      add(liveNow());
     } else {
       for (var i = Math.max(0, i0); i <= Math.min(last, i1); i++){ add(c[i][3]); add(c[i][2]); }
       if (filters.levels) activeLevels(d).forEach(function(lv){ add(lv.price); });
@@ -1036,9 +1081,10 @@ button{font-family:inherit;touch-action:manipulation}
       activePathDefs(tf).forEach(function(P){
         (P.pts || []).forEach(function(pt){ var ix = idxOfT(ptT(pt), tf); if (ix >= i0 - 3 && ix <= i1 + 3) add(Number(pt.price)); });
       });
-      add(d.live_px);
+      add(liveNow());
     }
-    if (!isFinite(mn) || !isFinite(mx) || mx <= mn){ mn = d.live_px * 0.96; mx = d.live_px * 1.04; }
+    var lnow = liveNow();
+    if (!isFinite(mn) || !isFinite(mx) || mx <= mn){ mn = lnow * 0.96; mx = lnow * 1.04; }
     var pad = (mx - mn) * 0.07;
     return { pMin: mn - pad * 2.6, pMax: mx + pad };   // 아래쪽 여유를 더 줘서 저점 라벨이 HUD·시간축에 안 가리게
   }
@@ -1361,6 +1407,12 @@ button{font-family:inherit;touch-action:manipulation}
     }
 
     // 6) 핵심 가로실선 (굵은 실선) + 오른쪽 색 일치 가격 배지
+    var lpx = liveNow();
+    var lpy = Y.y(lpx);
+    if (lpy >= ly.T && lpy <= ly.priceB){
+      ctx.strokeStyle = 'rgba(248,250,252,0.92)'; ctx.lineWidth = 1.2; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(0, Math.round(lpy) + 0.5); ctx.lineTo(ly.R, Math.round(lpy) + 0.5); ctx.stroke();
+    }
     var badgeItems = [];
     if (filters.levels){
       activeLevels(d).forEach(function(lv){
@@ -1371,7 +1423,7 @@ button{font-family:inherit;touch-action:manipulation}
         badgeItems.push({ price: lv.price, color: lv.color, name: lv.name });
       });
     }
-    badgeItems.push({ price: d.live_px, color: '#f8fafc', name: '현재가' });
+    badgeItems.push({ price: liveNow(), color: '#f8fafc', name: '현재가' });
 
     // 6-a) VAH / POC / VAL 라벨
     if (filters.vp){
@@ -1437,13 +1489,55 @@ button{font-family:inherit;touch-action:manipulation}
       ctx.beginPath(); ctx.moveTo(sxp + 0.5, ly.volTop); ctx.lineTo(sxp + 0.5, H - ly.th); ctx.stroke();
       var ycl = clamp(cross.y, ly.T + 3, ly.priceB - 3);
       ctx.beginPath(); ctx.moveTo(0, ycl + 0.5); ctx.lineTo(ly.R, ycl + 0.5); ctx.stroke();
+      // 교차점 작은 링
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.arc(sxp, ycl, 2.4, 0, Math.PI * 2); ctx.fill();
       var pr = Y.inv(ycl);
-      var ptxt = f2(pr);
-      ctx.font = '700 10.5px ' + MONO;
-      var ptw = Math.min(ly.axisW - 6, ctx.measureText(ptxt).width + 10);
-      ctx.fillStyle = '#e2e8f0'; roundRect(ly.R + 3, ycl - 9, ptw, 18, 4); ctx.fill();
-      ctx.fillStyle = '#0b0e11'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(ptxt, ly.R + 7, ycl + 0.5, ptw - 6);
+      var cpt = crossPct(pr);
+      var cptUp = cpt === null ? true : (cpt >= 0);
+      var cptTxt = fmtPct(cpt);
+      var cptBg = cpt === null ? '#cbd5e1' : (cptUp ? '#00c076' : '#f6465d');
+      var cptCol = cpt === null ? '#cbd5e1' : (cptUp ? '#34d399' : '#f87171');
+      // 우측 가격축 배지: $가격 + (±%) 칩 (현재가 대비 거리) — 좁으면 글자 자동 축소
+      var pTxt = '$' + Number(pr).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      var pH = 18, pFz = W >= 900 ? 10.5 : 9.4, pGap = 2;
+      var pillMaxW = Math.max(52, W - (ly.R + 3) - 2);
+      ctx.font = '800 ' + pFz.toFixed(1) + 'px ' + MONO;
+      var pTw = ctx.measureText(pTxt).width, cTw = ctx.measureText(cptTxt).width;
+      while (Math.ceil(pTw) + Math.ceil(cTw) + 8 + 8 + pGap > pillMaxW && pFz > 6.6){
+        pFz -= 0.3; ctx.font = '800 ' + pFz.toFixed(1) + 'px ' + MONO;
+        pTw = ctx.measureText(pTxt).width; cTw = ctx.measureText(cptTxt).width;
+      }
+      var priceW = Math.ceil(pTw) + 8, pctW = Math.ceil(cTw) + 8;
+      var pillY = clamp(ycl, ly.T + pH / 2, Math.max(ly.T + pH / 2, ly.priceB - pH / 2));
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#e2e8f0'; roundRect(ly.R + 3, pillY - pH / 2, priceW, pH, 4); ctx.fill();
+      ctx.fillStyle = '#0b0e11';
+      ctx.fillText(pTxt, ly.R + 3 + priceW / 2, pillY + 0.5, priceW - 4);
+      ctx.fillStyle = cptBg; roundRect(ly.R + 3 + priceW + pGap, pillY - pH / 2, pctW, pH, 4); ctx.fill();
+      ctx.fillStyle = '#0b0e11';
+      ctx.fillText(cptTxt, ly.R + 3 + priceW + pGap + pctW / 2, pillY + 0.5, pctW - 4);
+      ctx.textAlign = 'left';
+      // 교차점 옆 컴팩트 % 라벨 (툴팁·가격 배지·화면 밖과 겹치지 않을 때만)
+      if (cpt !== null){
+        ctx.font = '800 9px ' + MONO;
+        var dlW = Math.ceil(ctx.measureText(cptTxt).width) + 10, dlH = 14;
+        var dlC = [
+          { x: sxp + 7, y: ycl - dlH - 5 }, { x: sxp - 7 - dlW, y: ycl - dlH - 5 },
+          { x: sxp + 7, y: ycl + 5 }, { x: sxp - 7 - dlW, y: ycl + 5 }
+        ];
+        for (var di = 0; di < dlC.length; di++){
+          var dl = dlC[di];
+          if (dl.x < 2 || dl.x + dlW > ly.R - 2 || dl.y < ly.T + 2 || dl.y + dlH > ly.priceB - 2) continue;
+          ctx.fillStyle = 'rgba(10,12,16,0.9)'; roundRect(dl.x, dl.y, dlW, dlH, 4); ctx.fill();
+          ctx.strokeStyle = cptUp ? 'rgba(52,211,153,0.85)' : 'rgba(248,113,113,0.85)'; ctx.lineWidth = 1;
+          roundRect(dl.x + 0.5, dl.y + 0.5, dlW - 1, dlH - 1, 4); ctx.stroke();
+          ctx.fillStyle = cptCol; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(cptTxt, dl.x + dlW / 2, dl.y + dlH / 2 + 0.5);
+          ctx.textAlign = 'left';
+          break;
+        }
+      }
       var tsec2 = inBar ? c[idx][0] : tOfF(view.right - (ly.R - sxp) / barW);
       var tl = activeTF === '1D' ? fmtTime(tsec2, 'date') : (activeTF === '1W' ? fmtTime(tsec2, 'week') : fmtTime(tsec2, 'hm'));
       ctx.font = '700 10.5px ' + FONT;
@@ -1461,18 +1555,25 @@ button{font-family:inherit;touch-action:manipulation}
     return activeTF + ' · ' + modeTxt + (V62.mode === 'base' ? ' (' + catTxt + ')' : '') + (!yAxis.auto ? ' · Y수동' : '');
   }
 
+  function pctHud(price){
+    var ref = liveNow(), pct = crossPct(price);
+    if (pct === null) return '';
+    var col = pct >= 0 ? '#34d399' : '#f87171';
+    return ' · 현재가 $' + f2(ref) + ' 대비 <span style="color:' + col + ';font-weight:800">' + fmtPct(pct) + '</span>';
+  }
   function updateHud(){
     if (!W) return;
     var d = tfData(), c = d.candles, last = c.length - 1;
     var ly = layout();
     if (cross.on && lastScale){
       var idx = Math.round(idxAtX(cross.x, ly));
+      var cpx = lastScale.Y.inv(clamp(cross.y, ly.T + 1, ly.priceB - 1));
       if (idx >= 0 && idx <= last){
         var r = c[idx], chg = r[1] ? (r[4] - r[1]) / r[1] * 100 : 0;
-        hud.innerHTML = '<em>' + stateLabel() + '</em><b>' + fmtTime(r[0], 'full') + '</b> · 시 <b>' + f2(r[1]) + '</b> 고 <b>' + f2(r[2]) + '</b> 저 <b>' + f2(r[3]) + '</b> 종 <b>' + f2(r[4]) + '</b> <span class="' + (chg >= 0 ? 'up' : 'dn') + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</span> · 거래량 <b>' + fv(r[5]) + '</b>';
+        hud.innerHTML = '<em>' + stateLabel() + '</em><b>' + fmtTime(r[0], 'full') + '</b>' + pctHud(cpx) + ' · 시 <b>' + f2(r[1]) + '</b> 고 <b>' + f2(r[2]) + '</b> 저 <b>' + f2(r[3]) + '</b> 종 <b>' + f2(r[4]) + '</b> <span class="' + (chg >= 0 ? 'up' : 'dn') + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</span> · 거래량 <b>' + fv(r[5]) + '</b>';
       } else {
         var t = tOfF(view.right - (ly.R - cross.x) / (ly.R / view.bars));
-        hud.innerHTML = '<em>' + stateLabel() + '</em><b>' + fmtTime(t, 'full') + '</b> · 예측 구간(미래) · 가격 <b>' + f2(lastScale.Y.inv(clamp(cross.y, 3, ly.priceB - 3))) + '</b>';
+        hud.innerHTML = '<em>' + stateLabel() + '</em><b>' + fmtTime(t, 'full') + '</b>' + pctHud(cpx) + ' · 예측 구간(미래) · 가격 <b>' + f2(cpx) + '</b>';
       }
     } else {
       var lr = c[last], chg2 = lr[1] ? (lr[4] - lr[1]) / lr[1] * 100 : 0;
@@ -1498,7 +1599,7 @@ button{font-family:inherit;touch-action:manipulation}
       var ly0 = layout();
       var onAxis = p.x >= ly0.R - 1;
       var rr0 = (!yAxis.auto && yAxis.span > 0) ? { pMin: yAxis.center - yAxis.span / 2, pMax: yAxis.center + yAxis.span / 2 } : computeRange(tfData(), ly0);
-      dragState = { id: e.pointerId, sx: p.x, sy: p.y, right: view.right, bars: view.bars, moved: false, axis: onAxis, span0: rr0.pMax - rr0.pMin, center0: (rr0.pMin + rr0.pMax) / 2 };
+      dragState = { id: e.pointerId, sx: p.x, sy: p.y, right: view.right, bars: view.bars, moved: false, axis: onAxis, crossDrag: (!onAxis && crossMode && e.pointerType !== 'mouse'), span0: rr0.pMax - rr0.pMin, center0: (rr0.pMin + rr0.pMax) / 2 };
     } else if (pointers.size === 2){
       var pts = Array.from(pointers.values());
       var mid = (pts[0].x + pts[1].x) / 2;
@@ -1510,6 +1611,15 @@ button{font-family:inherit;touch-action:manipulation}
   cv.addEventListener('pointermove', function(e){
     var p = evPos(e);
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
+    if (dragState && dragState.crossDrag && dragState.id === e.pointerId && pointers.size === 1){
+      // [┼ 십자선] 켜둔 상태: 플롯 안 한 손가락 드래그 = 십자선 이동 (팬 대신)
+      var lyD = layout();
+      cross.on = true; cross.pinned = true;
+      cross.x = clamp(p.x, 1, lyD.R - 1);
+      cross.y = clamp(p.y, lyD.T, lyD.priceB);
+      reqDraw(); updateHud();
+      return;
+    }
     if (dragState && dragState.pinch && pointers.size === 2){
       var pts = Array.from(pointers.values());
       var dd = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
@@ -1532,7 +1642,7 @@ button{font-family:inherit;touch-action:manipulation}
       if (Math.abs(dyA) > 1){
         yAxis.auto = false;
         // 거래소급 지수 줌: scale = exp(dy * 0.006), 화면 세로 중앙값(center) 고정
-        yAxis.span = clamp(dragState.span0 * Math.exp(dyA * 0.006), tfData().live_px * 0.004, tfData().live_px * 20);
+        yAxis.span = clamp(dragState.span0 * Math.exp(dyA * 0.006), liveNow() * 0.004, liveNow() * 20);
         yAxis.center = Math.max(dragState.center0, yAxis.span / 2);
         cross.on = false;
         reqDraw(); updateHud();
@@ -1573,7 +1683,13 @@ button{font-family:inherit;touch-action:manipulation}
     var p = evPos(e);
     var ds = dragState;
     pointers.delete(e.pointerId);
-    if (ds && !ds.pinch && !ds.axis && ds.id === e.pointerId && !ds.moved && e.pointerType !== 'mouse'){
+    if (ds && ds.crossDrag && ds.id === e.pointerId){
+      var lyE = layout();
+      cross.on = true; cross.pinned = true;
+      cross.x = clamp(p.x, 1, lyE.R - 1);
+      cross.y = clamp(p.y, lyE.T, lyE.priceB);
+      reqDraw(); updateHud();
+    } else if (ds && !ds.pinch && !ds.axis && ds.id === e.pointerId && !ds.moved && e.pointerType !== 'mouse'){
       if (cross.pinned && Math.abs(cross.x - p.x) < 26 && Math.abs(cross.y - p.y) < 26){
         cross.on = false; cross.pinned = false;
       } else {
@@ -1728,6 +1844,18 @@ button{font-family:inherit;touch-action:manipulation}
     });
   });
 
+  var btnCross = document.getElementById('btnCross');
+  if (btnCross) btnCross.addEventListener('click', function(){
+    crossMode = !crossMode;
+    btnCross.classList.toggle('on', crossMode);
+    btnCross.setAttribute('aria-pressed', crossMode ? 'true' : 'false');
+    if (crossMode){
+      // 켜면 플롯 중앙에 십자선 표시 → 한 손가락 드래그로 바로 짚기
+      var lyX = layout();
+      if (!cross.on){ cross.x = Math.round(lyX.R / 2); cross.y = Math.round((lyX.T + lyX.priceB) / 2); cross.on = true; cross.pinned = true; }
+      reqDraw(); updateHud();
+    }
+  });
   document.getElementById('btnReset').addEventListener('click', function(){ resetView(activeTF); clampView(); yAxis.auto = true; reqDraw(); updateHud(); });
   document.getElementById('btnYAuto').addEventListener('click', function(){ yAxis.auto = true; reqDraw(); updateHud(); });
 
@@ -1789,10 +1917,17 @@ button{font-family:inherit;touch-action:manipulation}
     },
     getLevels: function(){ return activeLevels(tfData()); },
     getYAxis: function(){ return { auto: yAxis.auto, center: yAxis.center, span: yAxis.span }; },
-    getRng: function(){ return lastScale ? { pMin: lastScale.rng.pMin, pMax: lastScale.rng.pMax, span: lastScale.rng.pMax - lastScale.rng.pMin } : null; }
+    getRng: function(){ return lastScale ? { pMin: lastScale.rng.pMin, pMax: lastScale.rng.pMax, span: lastScale.rng.pMax - lastScale.rng.pMin } : null; },
+    getLive: function(){ return { px: LIVE.px, ok: LIVE.ok, ts: LIVE.ts }; },
+    getCross: function(){ return { on: cross.on, x: cross.x, y: cross.y, pinned: cross.pinned, mode: crossMode }; },
+    getLastCandle: function(){ var d = tfData(); return d.candles[d.candles.length - 1]; },
+    getHud: function(){ return hud.textContent; }
   };
   resize(true);
   setTF('1D');
+  fetchLiveTick();
+  setInterval(fetchLiveTick, 1000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) fetchLiveTick(); });
 })();
 </script>
 </body>
