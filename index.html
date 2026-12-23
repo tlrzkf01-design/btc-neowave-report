@@ -70,9 +70,14 @@ button{font-family:inherit;touch-action:manipulation}
 .pen-w{min-width:30px;height:26px;padding:0 7px;border-radius:7px;border:1px solid #2a303a;background:#11161f;color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;touch-action:manipulation}
 .pen-w.active{border-color:#facc15;color:#facc15;background:rgba(250,204,21,.12)}
 .pen-act{height:26px;padding:0 9px;border-radius:7px;border:1px solid #2a303a;background:#11161f;color:#e5e7eb;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+/* #63071: 되돌리기 vs 전체 지우기 명확 구분 · 선 0개일 땐 비활성 스타일 */
+.pen-act:disabled,.pen-act.off{opacity:.35;cursor:not-allowed;border-color:#1b2433;color:#64748b;background:#0b1018}
+.pen-act.pen-danger:not(:disabled){border-color:#7f1d2d;background:#1c0b10;color:#fda4af}
+.pen-act.pen-danger:not(:disabled):active{background:#3b1220}
+.pen-count{font-size:10.5px;color:#9fb0c6;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pen-sep{width:1px;height:18px;background:#253247;margin:0 1px}
 .pen-hint{font-size:10.5px;color:#7d8ea6;white-space:nowrap}
-@media (max-width:900px){ .pen-hint{display:none} #btnPen{height:32px;padding:0 9px;font-size:14px} }
+@media (max-width:900px){ .pen-hint{display:none} #btnPen{height:32px;padding:0 9px;font-size:14px} .pen-dot{width:30px;height:30px} .pen-w{height:30px;min-width:32px;font-size:12px} .pen-act{height:30px;padding:0 10px;font-size:12px} }
 #liveState.live{color:#34d399;font-weight:800}
 @media (max-width:900px){
   .overlay-top{top:4px;left:4px;right:4px;gap:3px}
@@ -294,6 +299,8 @@ body.chart-fs #rsiStrip{flex:0 0 auto}
   .g-pill{min-height:32px;font-size:12.5px}
 }
 body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,body.chart-fs #penBar,body.chart-fs #gradeChip{display:none}
+/* #63071·#63080: 전체화면에서도 펜 드로잉 툴바(↩ 되돌리기 · 🗑 지우기)가 가려지지 않게 표시 */
+body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px}
 /* ── #61557: ⛶ 전체화면 버튼 우상단 · 🏆 등급 필 중앙(전체화면 포함) · S/A/B/C 다중 선택 ── */
 #toolRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
 #toolLeft{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;justify-self:start;max-width:100%}
@@ -399,9 +406,10 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
     <button type="button" class="pen-w" data-w="3" title="굵기 3px">3</button>
     <button type="button" class="pen-w" data-w="5" title="굵기 5px">5</button>
     <span class="pen-sep"></span>
-    <button type="button" class="pen-act" id="penUndo">↩ 되돌리기</button>
-    <button type="button" class="pen-act" id="penClear">🗑 지우기</button>
-    <span class="pen-hint">켜진 상태에서 차트를 드래그하면 선이 그려져요 · ✏️ 펜을 다시 누르면 꺼짐</span>
+    <button type="button" class="pen-act" id="penUndo" title="마지막으로 그린 선 1개 되돌리기 (Ctrl+Z / Cmd+Z)">↩ 되돌리기</button>
+    <button type="button" class="pen-act pen-danger" id="penClear" title="그린 선 전체 지우기" disabled>🗑 지우기</button>
+    <span class="pen-count" id="penCount" aria-live="polite">선 0개</span>
+    <span class="pen-hint">켜진 상태에서 차트를 드래그하면 선이 그려져요 · ✏️ 펜을 다시 누르면 꺼짐 · Ctrl+Z 되돌리기</span>
   </div>
   </div>
   <div class="chart-box">
@@ -492,6 +500,12 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
     var bar = document.getElementById('penBar'); if (bar) bar.classList.toggle('on', !!PEN.on);
     document.querySelectorAll('#penBar .pen-dot').forEach(function(d){ d.classList.toggle('active', d.getAttribute('data-color') === PEN.color); });
     document.querySelectorAll('#penBar .pen-w').forEach(function(w){ w.classList.toggle('active', Number(w.getAttribute('data-w')) === Number(PEN.width)); });
+    // #63071: 선 개수 0개 → 🗑 지우기 비활성 · 그릴 선이 없으면 ↩ 되돌리기도 비활성
+    var n = PEN.strokes.length;
+    var u = document.getElementById('penUndo'), cl = document.getElementById('penClear'), ct = document.getElementById('penCount');
+    if (u){ u.disabled = !(PEN.active || n > 0); u.classList.toggle('off', u.disabled); }
+    if (cl){ cl.disabled = !(n > 0); cl.classList.toggle('off', !(n > 0)); }
+    if (ct) ct.textContent = '선 ' + n + '개';
   }
   function penToggle(){
     PEN.on = !PEN.on;
@@ -543,10 +557,13 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
     if (!PEN.active) return;
     var st = PEN.active; PEN.active = null;
     if (st.pts && st.pts.length >= 2){ PEN.strokes.push(st); penSave(); }
-    reqDraw();
+    penApplyUI(); reqDraw();
   }
-  function penUndo(){ if (PEN.active){ PEN.active = null; reqDraw(); return; } if (PEN.strokes.length){ PEN.strokes.pop(); penSave(); reqDraw(); } }
-  function penClear(){ PEN.active = null; PEN.strokes = []; penSave(); reqDraw(); }
+  function penUndo(){
+    if (PEN.active){ PEN.active = null; penApplyUI(); reqDraw(); return; }
+    if (PEN.strokes.length){ PEN.strokes.pop(); penSave(); penApplyUI(); reqDraw(); }
+  }
+  function penClear(){ if (!PEN.strokes.length && !PEN.active) return; PEN.active = null; PEN.strokes = []; penSave(); penApplyUI(); reqDraw(); }
   function drawPen(ly, Y){
     var list = PEN.strokes.slice(); if (PEN.active) list.push(PEN.active);
     if (!list.length) return;
@@ -2003,6 +2020,18 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
   var penUndoBtn = document.getElementById('penUndo'); if (penUndoBtn) penUndoBtn.addEventListener('click', penUndo);
   var penClearBtn = document.getElementById('penClear'); if (penClearBtn) penClearBtn.addEventListener('click', penClear);
   penLoad(); penApplyUI();
+  // #63071: Ctrl+Z / Cmd+Z — 입력칸 포커스가 아닐 때 마지막으로 그린 선 1개 즉시 되돌리기
+  document.addEventListener('keydown', function(e){
+    if (e.defaultPrevented || e.isComposing) return;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    var key = String(e.key || '').toLowerCase();
+    if (key !== 'z' && e.code !== 'KeyZ') return;
+    var ae = document.activeElement, tag = ae && ae.tagName ? ae.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ae && ae.isContentEditable)) return;
+    if (!PEN.active && !PEN.strokes.length) return;
+    e.preventDefault();
+    penUndo();
+  });
   document.getElementById('btnReset').addEventListener('click', function(){ resetView(activeTF); clampView(); yAxis.auto = true; reqDraw(); updateHud(); });
   document.getElementById('btnYAuto').addEventListener('click', function(){ yAxis.auto = true; reqDraw(); updateHud(); });
 
@@ -2584,7 +2613,7 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
       });
     },
     getCross: function(){ return { on: cross.on, x: cross.x, y: cross.y, pinned: cross.pinned, mode: crossMode }; },
-    getPen: function(){ return { on: PEN.on, color: PEN.color, width: PEN.width, strokes: PEN.strokes.length, activePts: PEN.active ? PEN.active.pts.length : 0, ls: (function(){ try { var raw = localStorage.getItem(PEN.lsKey); return raw ? JSON.parse(raw) : null; } catch(e){ return null; } })() }; },
+    getPen: function(){ return { on: PEN.on, color: PEN.color, width: PEN.width, strokes: PEN.strokes.length, activePts: PEN.active ? PEN.active.pts.length : 0, ls: (function(){ try { var raw = localStorage.getItem(PEN.lsKey); return raw ? JSON.parse(raw) : null; } catch(e){ return null; } })(), undoDisabled: (function(){ var el = document.getElementById('penUndo'); return el ? !!el.disabled : null; })(), clearDisabled: (function(){ var el = document.getElementById('penClear'); return el ? !!el.disabled : null; })(), countText: (function(){ var el = document.getElementById('penCount'); return el ? el.textContent : null; })(), barDisplay: (function(){ var el = document.getElementById('penBar'); return el ? getComputedStyle(el).display : null; })(), fullscreen: document.body.classList.contains('chart-fs') }; },
     getLayout: function(){ var ly = layout(); return { R: ly.R, T: ly.T, priceB: ly.priceB, th: ly.th, W: W, H: H }; },
     getLastCandle: function(){ var d = tfData(); return d.candles[d.candles.length - 1]; },
     getHud: function(){ return hud.textContent; },
