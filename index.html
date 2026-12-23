@@ -881,8 +881,8 @@ button{font-family:inherit;touch-action:manipulation}
       activeCats().forEach(function(cat){
         var sc = d.scenarios[cat];
         if (!sc) return;
-        out.push({ kind: 'main', cat: cat, pts: sc.main_path || [], color: sc.main_color || (sc.side === 'LONG' ? '#22d3ee' : '#f59e0b'), lw: 2.2, dash: [], alpha: 1 });
-        out.push({ kind: 'bd', cat: cat, pts: sc.breakdown_path || [], color: '#ef4444', lw: 1.7, dash: [6, 4], alpha: 1 });
+        out.push({ kind: 'main', cat: cat, pts: sc.main_path || [], color: sc.main_color || (sc.side === 'LONG' ? '#22d3ee' : '#f59e0b'), lw: 2.2, dash: [], alpha: 0.58 });
+        out.push({ kind: 'bd', cat: cat, pts: sc.breakdown_path || [], color: '#ef4444', lw: 1.7, dash: [6, 4], alpha: 0.58 });
       });
     }
     if (V62.mode === 'base') return out;
@@ -890,12 +890,12 @@ button{font-family:inherit;touch-action:manipulation}
     var bearP = (OV && OV.bear6 && OV.bear6.paths) || [];
     if (V62.mode === 'bull6' || V62.mode === 'both'){
       bullP.forEach(function(p, i){
-        out.push({ kind: 'bull6', idx: i, dir: '상승', tag: p.short || ('상승' + (i + 1)), name: p.name || '', pts: p.pts || [], color: p.color || '#22d3ee', lw: Math.max(1.3, Math.min(2.0, (p.lw || 1.6) * 0.82)), dash: dashArr(p.ls), alpha: 0.92 });
+        out.push({ kind: 'bull6', idx: i, dir: '상승', tag: p.short || ('상승' + (i + 1)), name: p.name || '', pts: p.pts || [], color: p.color || '#22d3ee', lw: Math.max(1.3, Math.min(2.0, (p.lw || 1.6) * 0.82)), dash: dashArr(p.ls), alpha: 0.46 });
       });
     }
     if (V62.mode === 'bear6' || V62.mode === 'both'){
       bearP.forEach(function(p, i){
-        out.push({ kind: 'bear6', idx: i, dir: '하락', tag: p.short || ('하락' + (i + 1)), name: p.name || '', pts: p.pts || [], color: p.color || '#ef4444', lw: Math.max(1.3, Math.min(2.0, (p.lw || 1.6) * 0.82)), dash: dashArr(p.ls), alpha: 0.92 });
+        out.push({ kind: 'bear6', idx: i, dir: '하락', tag: p.short || ('하락' + (i + 1)), name: p.name || '', pts: p.pts || [], color: p.color || '#ef4444', lw: Math.max(1.3, Math.min(2.0, (p.lw || 1.6) * 0.82)), dash: dashArr(p.ls), alpha: 0.46 });
       });
     }
     return out;
@@ -1227,9 +1227,9 @@ button{font-family:inherit;touch-action:manipulation}
       ctx.setLineDash([]);
       ctx.restore();
 
-      // 꼭짓점 원 (가늘어진 선에 맞춰 살짝 작게)
+      // 꼭짓점 원 (가늘어진 선에 맞춰 살짝 작게 · 선보다 살짝 진하게 0.70 · 캔들 뒤 #60249)
       ctx.save();
-      ctx.globalAlpha = P.alpha;
+      ctx.globalAlpha = 0.70;
       pts.forEach(function(p, i){
         var isLast = (i === pts.length - 1);
         if (p.x < -8 || p.x > ly.R + 44 || p.y < ly.T - 24 || p.y > ly.priceB + 24) return;
@@ -1295,7 +1295,7 @@ button{font-family:inherit;touch-action:manipulation}
         }
         ctx.fillStyle = 'rgba(5,7,10,0.88)';
         roundRect(bx, e.ly, e.w, e.h, eRad); ctx.fill();
-        ctx.save(); ctx.globalAlpha = 0.7; ctx.strokeStyle = e.color; ctx.lineWidth = 0.8;
+        ctx.save(); ctx.globalAlpha = 0.80; ctx.strokeStyle = e.color; ctx.lineWidth = 0.8;
         roundRect(bx + 0.5, e.ly + 0.5, e.w - 1, e.h - 1, eRad); ctx.stroke(); ctx.restore();
         ctx.fillStyle = e.color; ctx.font = '800 ' + efs + 'px ' + FONT;
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -1387,12 +1387,12 @@ button{font-family:inherit;touch-action:manipulation}
         }
         ctx.fillStyle = 'rgba(5,7,10,0.86)';
         roundRect(chosen.x, chosen.y, w, h, bRad); ctx.fill();
-        ctx.save(); ctx.globalAlpha = 0.6; ctx.strokeStyle = P.color; ctx.lineWidth = 0.8;
+        ctx.save(); ctx.globalAlpha = 0.80; ctx.strokeStyle = P.color; ctx.lineWidth = 0.8;
         roundRect(chosen.x + 0.5, chosen.y + 0.5, w - 1, h - 1, bRad); ctx.stroke(); ctx.restore();
         ctx.fillStyle = P.color; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         lines.forEach(function(s, li){
           ctx.font = li === 0 ? f1 : f2s;
-          ctx.globalAlpha = li === 0 ? 1 : 0.85;
+          ctx.globalAlpha = li === 0 ? 1 : 0.92;
           ctx.fillText(s, chosen.x + bPadX, chosen.y + (lines.length > 1 ? Math.round(h * (li === 0 ? 0.30 : 0.72)) : h / 2 + 0.5));
         });
         ctx.globalAlpha = 1;
@@ -1429,9 +1429,9 @@ button{font-family:inherit;touch-action:manipulation}
         var y1 = Y.y(rb.hi), y2 = Y.y(rb.lo);
         var top = Math.min(y1, y2), bot = Math.max(y1, y2);
         if (bot < ly.T || top > ly.priceB) return;
-        ctx.fillStyle = 'rgba(148,163,184,0.09)';
+        ctx.fillStyle = 'rgba(148,163,184,0.05)';
         ctx.fillRect(0, top, ly.R, Math.max(1, bot - top));
-        ctx.strokeStyle = 'rgba(148,163,184,0.7)'; ctx.lineWidth = 0.9; ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = 'rgba(148,163,184,0.30)'; ctx.lineWidth = 0.9; ctx.setLineDash([2, 3]);
         ctx.strokeRect(0.5, top + 0.5, ly.R - 1, Math.max(1, bot - top) - 1);
         ctx.setLineDash([]);
       });
@@ -1443,7 +1443,7 @@ button{font-family:inherit;touch-action:manipulation}
       [['VAH', d.vah], ['POC', d.poc], ['VAL', d.val]].forEach(function(pair){
         var y = Y.y(pair[1]);
         if (y < ly.T || y > ly.priceB) return;
-        ctx.strokeStyle = 'rgba(100,116,139,' + (pair[0] === 'POC' ? 0.95 : 0.75) + ')';
+        ctx.strokeStyle = 'rgba(100,116,139,' + (pair[0] === 'POC' ? 0.72 : 0.52) + ')';
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(ly.R, y + 0.5); ctx.stroke();
       });
@@ -1460,24 +1460,30 @@ button{font-family:inherit;touch-action:manipulation}
           var tp = Math.min(yA, yB), bt = Math.max(yA, yB);
           if (bt < ly.T - 2 || tp > ly.priceB + 2) return;
           var t0 = Math.max(ly.T, tp), b0 = Math.min(ly.priceB, bt);
+          ctx.save();
+          ctx.globalAlpha = 0.5;   // 밴드는 한층 더 옅게 — 캔들이 주인공
           ctx.fillStyle = fill;
           ctx.fillRect(0, t0, ly.R, Math.max(1.5, b0 - t0));
+          ctx.globalAlpha = 0.42;  // 밴드 중앙선도 옅게
           var ym = Math.round(Y.y(box.mid)) + 0.5;
           if (ym >= ly.T && ym <= ly.priceB){
             ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.setLineDash([]);
             ctx.beginPath(); ctx.moveTo(0, ym); ctx.lineTo(ly.R, ym); ctx.stroke();
           }
+          ctx.restore();
         }
-        band(sc.entry_box, isLong ? 'rgba(52,211,153,0.12)' : 'rgba(245,158,11,0.12)', eCol);
-        band(sc.tp1_box, 'rgba(34,211,238,0.10)', '#22d3ee');
-        band(sc.tp2_box, 'rgba(34,211,238,0.08)', '#22d3ee');
+        band(sc.entry_box, isLong ? 'rgba(52,211,153,0.13)' : 'rgba(245,158,11,0.13)', eCol);
+        band(sc.tp1_box, 'rgba(34,211,238,0.11)', '#22d3ee');
+        band(sc.tp2_box, 'rgba(34,211,238,0.09)', '#22d3ee');
         function hline(price, color, dash, lw){
           if (price === null || price === undefined) return;
           var y = Math.round(Y.y(price)) + 0.5;
           if (y < ly.T || y > ly.priceB) return;
+          ctx.save();
+          ctx.globalAlpha = 0.48;   // TP·SL·이탈 가로선은 옅게 (#60249)
           ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ly.R, y); ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.restore();
         }
         hline(sc.sl_hard, '#f87171', [5, 4], 1.1);
         hline(sc.breakdown_level, '#ef4444', [2, 4], 1.0);
@@ -1485,8 +1491,10 @@ button{font-family:inherit;touch-action:manipulation}
       ctx.restore();
     }
 
-    // 4) 핵심 가로실선 (TP·SL·Entry) — 선은 1.3px 가늘게 캔들 뒤, 가격 배지는 캔들 위에서 따로
+    // 4) 핵심 가로실선 (TP·SL·Entry) — 선은 1.3px 가늘게 캔들 뒤(불투명도 0.48 · #60249), 가격 배지는 캔들 위에서 따로
     if (filters.levels){
+      ctx.save();
+      ctx.globalAlpha = 0.48;
       activeLevels(d).forEach(function(lv){
         var y = Y.y(lv.price);
         if (y < ly.T - 2 || y > ly.priceB + 2) return;
@@ -1494,6 +1502,7 @@ button{font-family:inherit;touch-action:manipulation}
         ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(ly.R, y + 0.5); ctx.stroke();
         badgeItems.push({ price: lv.price, color: lv.color, name: lv.name });
       });
+      ctx.restore();
     }
     badgeItems.push({ price: liveNow(), color: '#f8fafc', name: '현재가' });
 
@@ -1504,7 +1513,7 @@ button{font-family:inherit;touch-action:manipulation}
     var lpx = liveNow();
     var lpy = Y.y(lpx);
     if (lpy >= ly.T && lpy <= ly.priceB){
-      ctx.strokeStyle = 'rgba(248,250,252,0.72)'; ctx.lineWidth = 1.0; ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(248,250,252,0.48)'; ctx.lineWidth = 1.0; ctx.setLineDash([]);
       ctx.beginPath(); ctx.moveTo(0, Math.round(lpy) + 0.5); ctx.lineTo(ly.R, Math.round(lpy) + 0.5); ctx.stroke();
     }
 
