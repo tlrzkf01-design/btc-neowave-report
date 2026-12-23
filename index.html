@@ -380,8 +380,6 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
         <button type="button" id="btnPen" aria-pressed="false" title="차트에 직접 펜으로 선 그리기 (흰색·노란색 · 굵기 1/2/3/5px · 그린 선은 저장됨)">✏️ 펜</button>
         <button type="button" id="btnReset">⟲ 초기화</button>
         <div class="chips" id="chipsExtra">
-          <button type="button" class="chip" data-f="levels"><i style="background:#22c55e"></i>가로실선</button>
-          <button type="button" class="chip" data-f="zone"><i style="background:#94a3b8"></i>W-X-Y</button>
           <button type="button" class="chip off" data-f="vp"><i style="background:#64748b"></i>VAH·POC·VAL</button>
           <button type="button" class="chip off" data-f="vol"><i style="background:#26a69a"></i>물량</button>
         </div>
@@ -400,13 +398,7 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
       </div>
     </div>
     <div class="ov-row" id="scenRow">
-      <div class="seg" id="catSeg" role="group" aria-label="시나리오 선택">
-        <button type="button" data-cat="CAT1">① 종결</button>
-        <button type="button" data-cat="CAT2">② 미종결</button>
-        <button type="button" data-cat="BOTH" class="active">①+② 겹침</button>
-      </div>
       <div class="seg" id="modeSeg" role="group" aria-label="작도 모드">
-        <button type="button" data-mode="base">기본 작도</button>
         <button type="button" data-mode="bull6">상승 6개</button>
         <button type="button" data-mode="bear6">하락 6개</button>
         <button type="button" data-mode="both" class="active">상승+하락</button>
@@ -794,16 +786,7 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
   function activePathDefs(tf){
     var out = [], d = DATA.tf[tf];
     if (!d || !d.v62_run_id) return out;   // 5m·15m 등 작도 스냅이 없는 실시간 캔들 TF = 경로 없음
-    var withBase = (V62.mode === 'base' || V62.mode === 'both');
-    if (withBase && d.scenarios){
-      activeCats().forEach(function(cat){
-        var sc = d.scenarios[cat];
-        if (!sc) return;
-        out.push({ kind: 'main', cat: cat, pts: sc.main_path || [], color: sc.main_color || (sc.side === 'LONG' ? '#22d3ee' : '#f59e0b'), lw: 2.2, dash: [], alpha: 0.58 });
-        out.push({ kind: 'bd', cat: cat, pts: sc.breakdown_path || [], color: '#ef4444', lw: 1.7, dash: [6, 4], alpha: 0.58 });
-      });
-    }
-    if (V62.mode === 'base') return out;
+    // #63941·#63956: ①종결/②미종결/①+②겹침(시나리오 축1·축2) 작도 완전 제거 — 상생 6개/하락 6개 경로만 그린다
     var bullP = (OV && OV.bull6 && OV.bull6.paths) || [];
     var bearP = (OV && OV.bear6 && OV.bear6.paths) || [];
     if (V62.mode === 'bull6' || V62.mode === 'both'){
@@ -1029,14 +1012,6 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
     var i0 = Math.floor(view.right - view.bars) - 1, i1 = Math.ceil(view.right) + 1;
     var mn = Infinity, mx = -Infinity;
     function add(p){ if (p > 0 && isFinite(p)){ if (p < mn) mn = p; if (p > mx) mx = p; } }
-    function addBoxes(sc){
-      add(sc.range_box.lo); add(sc.range_box.hi);
-      add(sc.entry_box.lo); add(sc.entry_box.hi);
-      add(sc.tp1_box.lo); add(sc.tp1_box.hi);
-      add(sc.tp2_box.lo); add(sc.tp2_box.hi);
-      add(sc.sl_level); add(sc.sl_hard);
-      if (sc.breakdown_level !== null && sc.breakdown_level !== undefined) add(sc.breakdown_level);
-    }
     function hasVisibleOverlayPt(){
       var hit = false;
       activePathDefs(tf).forEach(function(P){
@@ -1059,26 +1034,15 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
         mapPathPts(P, tf).forEach(function(m){ if (m.idx >= i0 - 3 && m.idx <= i1 + 3) add(m.price); });
       });
       if (keepOverlayY) add(liveNow());
-    } else if (hasOverlayTF(tf) && V62.mode !== 'base'){
+    } else if (hasOverlayTF(tf)){
       // 상승 6개 / 하락 6개 / 상승+하락: 일봉 경로의 실좌표(ts·price)만으로 Y 범위 고정
       // → 1H·4H·1D·1W 어디서 봐도 같은 경로가 같은 픽셀 위치·같은 비율로 그려진다.
       var ex6 = activeExtentPrices(tf);
       if (ex6 && keepOverlayY){ add(ex6[0]); add(ex6[1]); add(liveNow()); }
       else { visibleCandleRange(); }
-    } else if (hasOverlayTF(tf)){
-      // 기본 작도: 활성 시나리오(박스·경로) + 현재가만으로 Y 범위 고정 (그 TF의 작도 기준 · 1H는 4H 투영)
-      if (keepOverlayY){
-        activeScens().forEach(addBoxes);
-        if (filters.levels) activeLevels(d).forEach(function(lv){ add(lv.price); });
-        if (filters.vp){ add(d.vah); add(d.poc); add(d.val); }
-        activePathDefs(tf).forEach(function(P){ (P.pts || []).forEach(function(pt){ add(Number(pt.price)); }); });
-        add(liveNow());
-      } else { visibleCandleRange(); }
     } else {
       visibleCandleRange();
       if (keepOverlayY){
-        if (filters.levels) activeLevels(d).forEach(function(lv){ add(lv.price); });
-        activeScens().forEach(addBoxes);
         if (filters.vp){ add(d.vah); add(d.poc); add(d.val); }
         activePathDefs(tf).forEach(function(P){
           (P.pts || []).forEach(function(pt){ var ix = idxOfT(ptT(pt), tf); if (ix >= i0 - 3 && ix <= i1 + 3) add(Number(pt.price)); });
@@ -1565,26 +1529,10 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
     lastScale = { ly: ly, Y: Y, rng: rng };
 
     function clipPlot(){ ctx.save(); ctx.beginPath(); ctx.rect(0, ly.T, ly.R, ly.priceB - ly.T); ctx.clip(); }
-    var scens = activeScens();
     var badgeItems = [];
 
-    // ================= 캔들 "뒤" 레이어 — 모든 작도(밴드·가로선·파동 경로) =================
-    // 1) W-X-Y 회색 존 (미니앱처럼 플롯 전체 폭 밴드 · 점선 테두리)
-    if (filters.zone){
-      clipPlot();
-      scens.forEach(function(sc){
-        var rb = sc.range_box;
-        var y1 = Y.y(rb.hi), y2 = Y.y(rb.lo);
-        var top = Math.min(y1, y2), bot = Math.max(y1, y2);
-        if (bot < ly.T || top > ly.priceB) return;
-        ctx.fillStyle = 'rgba(148,163,184,0.05)';
-        ctx.fillRect(0, top, ly.R, Math.max(1, bot - top));
-        ctx.strokeStyle = 'rgba(148,163,184,0.30)'; ctx.lineWidth = 0.9; ctx.setLineDash([2, 3]);
-        ctx.strokeRect(0.5, top + 0.5, ly.R - 1, Math.max(1, bot - top) - 1);
-        ctx.setLineDash([]);
-      });
-      ctx.restore();
-    }
+    // ================= 캔들 "뒤" 레이어 — 모든 작도(가로선·파동 경로) =================
+    // (#63941·#63956) ①종결/②미종결/①+②겹침 시나리오 작도(회색 W-X-Y 존·Entry/TP1/TP2 밴드·확정SL/이탈선·핵심 가로실선) 완전 제거
 
     // 2) VAH / POC / VAL (기본 꺼짐 · 가는 실선 1.0px)
     if (filters.vp){
@@ -1597,61 +1545,6 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
       });
     }
 
-    // 3) v6.2 밴드(Entry·TP1·TP2) + 확정SL·이탈선 (미니앱 v62DrawOverlay 와 동일 · 가는 선 1.0~1.1px · 캔들 뒤)
-    if (filters.levels){
-      clipPlot();
-      scens.forEach(function(sc){
-        var isLong = sc.side === 'LONG';
-        var eCol = isLong ? '#34d399' : '#F59E0B';
-        function band(box, fill, stroke){
-          var yA = Y.y(box.hi), yB = Y.y(box.lo);
-          var tp = Math.min(yA, yB), bt = Math.max(yA, yB);
-          if (bt < ly.T - 2 || tp > ly.priceB + 2) return;
-          var t0 = Math.max(ly.T, tp), b0 = Math.min(ly.priceB, bt);
-          ctx.save();
-          ctx.globalAlpha = 0.5;   // 밴드는 한층 더 옅게 — 캔들이 주인공
-          ctx.fillStyle = fill;
-          ctx.fillRect(0, t0, ly.R, Math.max(1.5, b0 - t0));
-          ctx.globalAlpha = 0.42;  // 밴드 중앙선도 옅게
-          var ym = Math.round(Y.y(box.mid)) + 0.5;
-          if (ym >= ly.T && ym <= ly.priceB){
-            ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.setLineDash([]);
-            ctx.beginPath(); ctx.moveTo(0, ym); ctx.lineTo(ly.R, ym); ctx.stroke();
-          }
-          ctx.restore();
-        }
-        band(sc.entry_box, isLong ? 'rgba(52,211,153,0.13)' : 'rgba(245,158,11,0.13)', eCol);
-        band(sc.tp1_box, 'rgba(34,211,238,0.11)', '#22d3ee');
-        band(sc.tp2_box, 'rgba(34,211,238,0.09)', '#22d3ee');
-        function hline(price, color, dash, lw){
-          if (price === null || price === undefined) return;
-          var y = Math.round(Y.y(price)) + 0.5;
-          if (y < ly.T || y > ly.priceB) return;
-          ctx.save();
-          ctx.globalAlpha = 0.48;   // TP·SL·이탈 가로선은 옅게 (#60249)
-          ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ly.R, y); ctx.stroke();
-          ctx.restore();
-        }
-        hline(sc.sl_hard, '#f87171', [5, 4], 1.1);
-        hline(sc.breakdown_level, '#ef4444', [2, 4], 1.0);
-      });
-      ctx.restore();
-    }
-
-    // 4) 핵심 가로실선 (TP·SL·Entry) — 선은 1.3px 가늘게 캔들 뒤(불투명도 0.48 · #60249), 가격 배지는 캔들 위에서 따로
-    if (filters.levels){
-      ctx.save();
-      ctx.globalAlpha = 0.48;
-      activeLevels(d).forEach(function(lv){
-        var y = Y.y(lv.price);
-        if (y < ly.T - 2 || y > ly.priceB + 2) return;
-        ctx.strokeStyle = lv.color; ctx.lineWidth = 1.3;
-        ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(ly.R, y + 0.5); ctx.stroke();
-        badgeItems.push({ price: lv.price, color: lv.color, name: lv.name });
-      });
-      ctx.restore();
-    }
     badgeItems.push({ price: liveNow(), color: '#f8fafc', name: '현재가' });
 
     // 5) v6.2 파동 경로 선 + 꼭짓점 원 (기본 작도 CAT1 / CAT2 / 상승 6개 / 하락 6개 / 상승+하락 · 캔들 뒤 · 1.0~1.4px)
@@ -1850,10 +1743,9 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
 
   function stateLabel(){
     if (!hasOverlayTF(activeTF)) return activeTF + ' · 실시간 Bitget 캔들 (작도 없음)' + (!yAxis.auto ? ' · Y수동' : '');
-    var catTxt = V62.cat === 'BOTH' ? '①+② 겹침' : (V62.cat === 'CAT1' ? '① 종결 CAT1' : '② 미종결 CAT2');
-    var modeTxt = V62.mode === 'base' ? '기본 작도' : (V62.mode === 'bull6' ? '상승 6개' : (V62.mode === 'bear6' ? '하락 6개' : '상승+하락'));
+    var modeTxt = V62.mode === 'bull6' ? '상승 6개' : (V62.mode === 'bear6' ? '하락 6개' : '상승+하락');
     var projTxt = isProjTf(activeTF) ? '4H 작도 투영 · ' : '';
-    return activeTF + ' · ' + projTxt + modeTxt + (V62.mode === 'base' ? ' (' + catTxt + ')' : '') + (!yAxis.auto ? ' · Y수동' : '');
+    return activeTF + ' · ' + projTxt + modeTxt + (!yAxis.auto ? ' · Y수동' : '');
   }
 
   function pctHud(price){
@@ -2105,14 +1997,9 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
     return 'BOTH';
   }
   function currentDir(){
-    if (V62.mode === 'base'){
-      if (V62.cat === 'BOTH') return 'both';
-      return scenSide(V62.cat) === 'SHORT' ? 'down' : 'up';
-    }
     return V62.mode === 'bull6' ? 'up' : (V62.mode === 'bear6' ? 'down' : 'both');
   }
   function refreshCtrlUI(){
-    document.querySelectorAll('#catSeg button').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-cat') === V62.cat); });
     document.querySelectorAll('#modeSeg button').forEach(function(b){
       b.classList.toggle('active', b.getAttribute('data-mode') === V62.mode);
       b.disabled = false;
@@ -2124,11 +2011,9 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
       if (!hasOverlayTF(activeTF)){
         note.textContent = activeTF + ' = Bitget 실시간 캔들(작도 없음) · 1H·4H·1D·1W 를 누르면 미니앱 작도가 그대로 나옵니다';
       } else if (isProjTf(activeTF)){
-        note.textContent = activeTF + ' = 4H 작도(ts·price 동일) 투영 · 시작점은 실제 캔들 꼬리 스냅 · 거래선·경로는 4H 작도와 100% 동일';
-      } else if (V62.mode === 'base'){
-        note.textContent = '작도 좌표 = 실측 시각(UTC)·가격 그대로 · ' + activeTF + '는 미니앱 ' + activeTF + ' 작도와 100% 동일';
+        note.textContent = activeTF + ' = 4H 작도(ts·price 동일) 투영 · 시작점은 실제 캔들 꼬리 스냅 · 경로는 4H 작도와 100% 동일';
       } else {
-        note.textContent = '상승 6개·하락 6개 = 일봉 기준 미래 경로 — 시각(UTC)·가격 그대로 5m·15m·1H·4H·1D·1W 모든 차트에 같은 좌표 + ①+② 겹침이면 ①종결·②미종결 메인/이탈까지 총 16경로';
+        note.textContent = '상승 6개·하락 6개 = 일봉 기준 미래 경로 — 시각(UTC)·가격 그대로 5m·15m·1H·4H·1D·1W 모든 차트에 같은 좌표';
       }
     }
   }
@@ -2159,16 +2044,7 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
   tabBtns.forEach(function(b){ b.addEventListener('click', function(){ pickTF(b.getAttribute('data-tf')); }); });
 
   // ---------- 시나리오/모드 토글 (미니앱과 동일) ----------
-  document.querySelectorAll('#catSeg button').forEach(function(b){
-    b.addEventListener('click', function(){
-      V62.cat = b.getAttribute('data-cat');
-      yAxis.auto = true;
-      futureCache = {};
-      refreshCtrlUI();
-      if (!viewTouched) resetView(activeTF);
-      reqDraw(); updateHud();
-    });
-  });
+  // (#63941·#63956) ①종결/②미종결/①+②겹침(catSeg) 버튼·탭 제거 → 모드 토글만 남긴다
   document.querySelectorAll('#modeSeg button').forEach(function(b){
     b.addEventListener('click', function(){
       if (b.disabled) return;
