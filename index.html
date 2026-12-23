@@ -246,7 +246,7 @@ button{font-family:inherit;touch-action:manipulation}
 .grade-tbl tr.act td.nm{color:#fde68a}
 .grade-audit{font-size:10px;color:#8c95a3;line-height:1.5}
 .grade-audit b{color:#cbd5e1}
-#fpTip{display:none;position:fixed;left:10px;right:10px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:120;margin:0 auto;max-width:420px;padding:10px 12px;border-radius:12px;border:1px solid #2b3a52;background:rgba(10,14,22,.97);color:#e8eef7;font-size:12.5px;line-height:1.5;box-shadow:0 10px 28px rgba(0,0,0,.65)}
+#fpTip{display:none;position:fixed;left:0;top:0;z-index:120;padding:10px 12px;border-radius:12px;border:1px solid #2b3a52;background:rgba(10,14,22,.97);color:#e8eef7;font-size:12.5px;line-height:1.5;box-shadow:0 10px 28px rgba(0,0,0,.65)}
 #fpTip.open{display:block}
 #fpTip .ft-h{font-weight:900;margin-bottom:3px;padding-right:26px}
 #fpTip .ft-s{margin-top:4px;color:#cbd5e1;font-size:11.5px}
@@ -2157,6 +2157,15 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
       var onAxis = p.x >= ly0.R - 1;
       var rr0 = (!yAxis.auto && yAxis.span > 0) ? { pMin: yAxis.center - yAxis.span / 2, pMax: yAxis.center + yAxis.span / 2 } : computeRange(tfData(), ly0);
       dragState = { id: e.pointerId, sx: p.x, sy: p.y, right: view.right, bars: view.bars, moved: false, axis: onAxis, crossDrag: (!onAxis && crossMode && e.pointerType !== 'mouse'), span0: rr0.pMax - rr0.pMin, center0: (rr0.pMin + rr0.pMax) / 2 };
+      // #61521: 풋프린트 배지를 누르면 즉시 툴팁 (터치·펜은 손 떼면 닫힘 · 마우스는 호버/클릭)
+      if (e.pointerType !== 'mouse' && fpBoxes.length){
+        for (var fdi = 0; fdi < fpBoxes.length; fdi++){
+          var fbD = fpBoxes[fdi];
+          if (p.x >= fbD.x && p.x <= fbD.x + fbD.w && p.y >= fbD.y && p.y <= fbD.y + fbD.h){
+            cancelFpHide(); showFpTip(fbD.sig, fbD); fpDownTouchId = e.pointerId; break;
+          }
+        }
+      }
     } else if (pointers.size === 2){
       var pts = Array.from(pointers.values());
       var mid = (pts[0].x + pts[1].x) / 2;
@@ -2242,11 +2251,12 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
           if (p.x >= bb2.x && p.x <= bb2.x + bb2.w && p.y >= bb2.y && p.y <= bb2.y + bb2.h){ fpH2 = bb2; break; }
         }
         if (fpH2){
-          if (!window.__fpHoverTs || window.__fpHoverTs !== fpH2.sig.ts){ window.__fpHoverTs = fpH2.sig.ts; showFpTip(fpH2.sig); }
+          cancelFpHide();
+          if (!window.__fpHoverTs || window.__fpHoverTs !== fpH2.sig.ts){ window.__fpHoverTs = fpH2.sig.ts; showFpTip(fpH2.sig, fpH2); }
           cv.style.cursor = 'pointer';
           return;
         }
-        window.__fpHoverTs = null;
+        if (window.__fpHoverTs){ window.__fpHoverTs = null; scheduleFpHide(180); }   // #61521: 배지에서 벗어나면 닫기
       }
       var ly3 = layout();
       cv.style.cursor = (p.x >= ly3.R) ? 'ns-resize' : 'crosshair';
@@ -2260,12 +2270,13 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
     if (PEN.active && e.pointerId === PEN.ptrId){ PEN.ptrId = null; penEnd(); return; }
     var p = evPos(e);
     var ds = dragState;
+    if (fpDownTouchId === e.pointerId){ fpDownTouchId = null; hideFpTip(); }   // #61521: 모바일 손 떼면 닫기
     // 👣 풋프린트 배지 탭/클릭 → 상세 정보 툴팁 (TF · 등급/점수 · 원화 매수/매도/차이/배수 · 반전 설명)
     if (ds && ds.id === e.pointerId && !ds.moved && !ds.pinch && !ds.axis){
       for (var fi = 0; fi < fpBoxes.length; fi++){
         var fb = fpBoxes[fi];
         if (p.x >= fb.x && p.x <= fb.x + fb.w && p.y >= fb.y && p.y <= fb.y + fb.h){
-          showFpTip(fb.sig);
+          if (e.pointerType === 'mouse') showFpTip(fb.sig, fb);   // #61521: 터치는 누를 때(pointerdown) 이미 표시 · 떼면 hideFpTip
           ds.moved = true;   // #61371: 뒤이은 탭 십자선 처리 차단 (툴팁만 뜨게)
           break;
         }
@@ -2306,6 +2317,7 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
   cv.addEventListener('pointercancel', endPointer);
   cv.addEventListener('pointerleave', function(e){
     if (e.pointerType === 'mouse' && !cross.pinned && !dragState){ cross.on = false; reqDraw(); updateHud(); }
+    if ((!e.pointerType || e.pointerType === 'mouse') && window.__fpHoverTs){ window.__fpHoverTs = null; scheduleFpHide(180); }
   });
 
   cv.addEventListener('wheel', function(e){
@@ -2819,6 +2831,18 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
   var FPS = Array.isArray(window.__FP_SIGNALS) ? window.__FP_SIGNALS : [];
   var fpBoxes = [];
   var fpTipTimer = 0;
+  var fpDownTouchId = null;   // #61521: 터치로 배지를 누른 때만 손 떼면 툴팁 닫기
+  function hideFpTip(){
+    var el = document.getElementById('fpTip'); if (el) el.classList.remove('open');
+    window.__fpHoverTs = null;
+    clearTimeout(fpTipTimer); fpTipTimer = 0;
+    cancelFpHide();
+  }
+  function scheduleFpHide(ms){
+    clearTimeout(window.__fpHideT);
+    window.__fpHideT = setTimeout(function(){ window.__fpHideT = null; hideFpTip(); }, ms || 120);
+  }
+  function cancelFpHide(){ clearTimeout(window.__fpHideT); window.__fpHideT = null; }
   function drawFootprints(ly, Y){
     fpBoxes = [];
     if (!filters.fp || !FPS.length) return;
@@ -2859,7 +2883,7 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
       fpBoxes.push({ x: px0 - 8, y: py0 - 8, w: pw2 + 16, h: ph2 + 16, sig: sg });
     }
   }
-  function showFpTip(sig){
+  function showFpTip(sig, box){
     var el = document.getElementById('fpTip'); if (!el) return;
     var sideKr = sig.side === 'long' ? '롱 흡수 (▲)' : '숏 흡수 (▼)';
     var col = sig.side === 'long' ? '#86efac' : '#fda4af';
@@ -2875,9 +2899,33 @@ body.chart-fs #toolRow .chips,body.chart-fs #scenRow,body.chart-fs #gradePanel,b
       '<div class="ft-h" style="color:' + col + '">' + hEsc(tfTxt) + ' · ' + sideKr + ' · ' + hEsc(sig.grade) + '급' + scTxt + (tstr ? ' · ' + tstr : '') + '</div>' +
       '<div>' + nums + '</div>' + (sig.sentence ? '<div class="ft-s">' + hEsc(sig.sentence) + '</div>' : '');
     el.classList.add('open');
-    var bx = document.getElementById('fpTipX'); if (bx) bx.addEventListener('click', function(){ el.classList.remove('open'); });
-    clearTimeout(fpTipTimer); fpTipTimer = setTimeout(function(){ el.classList.remove('open'); }, 9000);
+    // #61521: 배지 바로 옆 차트 안에 띄운다 — 오른쪽 우선(boxX + boxW + 10px), 넘치면 왼쪽으로 플립, 차트 안으로 클램프
+    var cr = cv.getBoundingClientRect();
+    var chartW = cr.width || W, chartH = cr.height || H;
+    el.style.maxWidth = Math.max(160, Math.min(420, Math.round(chartW - 16))) + 'px';
+    var tipW = el.offsetWidth || 300, tipH = el.offsetHeight || 90;
+    var bx0 = (box && isFinite(box.x)) ? box.x : chartW / 2;
+    var by0 = (box && isFinite(box.y)) ? box.y : chartH / 2;
+    var bw0 = (box && isFinite(box.w)) ? box.w : 0;
+    var bh0 = (box && isFinite(box.h)) ? box.h : 0;
+    var lx = bx0 + bw0 + 10;
+    if (lx + tipW > chartW - 8) lx = bx0 - tipW - 10;
+    lx = Math.max(8, Math.min(chartW - tipW - 8, lx));
+    var ly = by0 - tipH / 2 + bh0 / 2;
+    ly = Math.max(8, Math.min(chartH - tipH - 8, ly));
+    el.style.left = Math.round(cr.left + lx) + 'px';
+    el.style.top = Math.round(cr.top + ly) + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    var bx = document.getElementById('fpTipX'); if (bx) bx.addEventListener('click', function(e){ if (e && e.stopPropagation) e.stopPropagation(); hideFpTip(); });
+    // #61521: 자동 숨김 없음 — 마우스 이탈 · 모바일 손 떼기 · × 버튼 때만 닫힌다
+    clearTimeout(fpTipTimer); fpTipTimer = 0;
   }
+  (function fpTipWiring(){
+    var el = document.getElementById('fpTip'); if (!el) return;
+    el.addEventListener('pointerenter', function(){ cancelFpHide(); });
+    el.addEventListener('pointerleave', function(e){ if (!e.pointerType || e.pointerType === 'mouse') scheduleFpHide(120); });
+  })();
 
   // 디버그/검증 훅
   window.__REPORT_DEBUG = {
