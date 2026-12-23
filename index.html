@@ -99,6 +99,14 @@ button{font-family:inherit;touch-action:manipulation}
 .rsi-pill .tf{font-size:11.5px;font-weight:900;color:#8ea0b8;letter-spacing:-.2px;flex:0 0 auto}
 .rsi-pill .val{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:900;color:#cbd5e1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rsi-pill .st{font-size:11px;font-weight:800;padding:1px 5px;border-radius:5px;background:#131c2b;color:#9fb0c6;flex:0 0 auto}
+/* ▲▼ RSI 4단계 다이버전스 배지 (#63484) — 상승 초록 글로우 · 하락 빨강 글로우 · 과매수/과매도(.st)와 함께 표시 */
+.rsi-pill .dv{display:none;align-items:center;font-size:9.5px;font-weight:900;line-height:1.25;letter-spacing:-.3px;padding:1px 4px;border-radius:5px;flex:0 0 auto;white-space:nowrap}
+.rsi-pill .dv.on{display:inline-flex}
+.rsi-pill .dv .ds{display:none}
+.rsi-pill .dv.bull{background:rgba(0,230,118,.16);color:#00e676;border:1px solid rgba(0,230,118,.7);box-shadow:0 0 9px rgba(0,230,118,.65),inset 0 0 5px rgba(0,230,118,.25);text-shadow:0 0 6px rgba(0,230,118,.85)}
+.rsi-pill .dv.bear{background:rgba(255,77,109,.16);color:#ff4d6d;border:1px solid rgba(255,77,109,.7);box-shadow:0 0 9px rgba(255,77,109,.65),inset 0 0 5px rgba(255,77,109,.25);text-shadow:0 0 6px rgba(255,77,109,.85)}
+.rsi-pill .dv.dim{opacity:.62;box-shadow:none;text-shadow:none;border-style:dashed}
+.rsi-pill.has-div{gap:3px}
 .rsi-pill.over{border-color:#ef4444;background:linear-gradient(180deg,#2a0a0e,#170609);box-shadow:0 0 10px rgba(239,68,68,.45),inset 0 0 8px rgba(239,68,68,.18);animation:rsiPulseOver 1.8s ease-in-out infinite}
 .rsi-pill.over .tf{color:#fca5a5}
 .rsi-pill.over .val{color:#ff5b5b;text-shadow:0 0 8px rgba(239,68,68,.9)}
@@ -119,6 +127,12 @@ button{font-family:inherit;touch-action:manipulation}
   .rsi-pill .tf{font-size:11px}
   .rsi-pill .val{font-size:12.5px}
   .rsi-pill .st{font-size:10.5px;padding:1px 4px}
+  .rsi-pill .dv .dl{display:none}
+  .rsi-pill .dv .ds{display:inline}
+  .rsi-pill .dv{font-size:8.5px;padding:0 3px;letter-spacing:-.4px}
+  .rsi-pill.has-div{gap:2px;padding:0 4px}
+  .rsi-pill.has-div .st{font-size:10px;padding:1px 3px}
+  .rsi-pill.has-div .val{font-size:12px}
 }
 /* ---------- sections ---------- */
 .wrap{max-width:1280px;margin:0 auto;padding:14px 12px 70px;touch-action:pan-y}
@@ -430,12 +444,12 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
       <canvas id="rsiChart"></canvas>
     </div>
 <div id="rsiStrip" role="group" aria-label="실시간 RSI(14) 과매수·과매도 상태 — 5m·15m·1H·4H·1D·1W · 누르면 해당 차트로 전환">
-  <button type="button" class="rsi-pill neutral" data-rsi="5m" title="5분봉 차트로 전환"><span class="tf">5m</span><span class="val">—</span><span class="st">…</span></button>
-  <button type="button" class="rsi-pill neutral" data-rsi="15m" title="15분봉 차트로 전환"><span class="tf">15m</span><span class="val">—</span><span class="st">…</span></button>
-  <button type="button" class="rsi-pill neutral" data-rsi="1H" title="1H 차트로 전환"><span class="tf">1H</span><span class="val">—</span><span class="st">…</span></button>
-  <button type="button" class="rsi-pill neutral" data-rsi="4H" title="4H 차트로 전환"><span class="tf">4H</span><span class="val">—</span><span class="st">…</span></button>
-  <button type="button" class="rsi-pill neutral" data-rsi="1D" title="1D 차트로 전환"><span class="tf">1D</span><span class="val">—</span><span class="st">…</span></button>
-  <button type="button" class="rsi-pill neutral" data-rsi="1W" title="1W 차트로 전환"><span class="tf">1W</span><span class="val">—</span><span class="st">…</span></button>
+  <button type="button" class="rsi-pill neutral" data-rsi="5m" title="5분봉 차트로 전환"><span class="tf">5m</span><span class="val">—</span><span class="st">…</span><span class="dv"><span class="dl"></span><span class="ds"></span></span></button>
+  <button type="button" class="rsi-pill neutral" data-rsi="15m" title="15분봉 차트로 전환"><span class="tf">15m</span><span class="val">—</span><span class="st">…</span><span class="dv"><span class="dl"></span><span class="ds"></span></span></button>
+  <button type="button" class="rsi-pill neutral" data-rsi="1H" title="1H 차트로 전환"><span class="tf">1H</span><span class="val">—</span><span class="st">…</span><span class="dv"><span class="dl"></span><span class="ds"></span></span></button>
+  <button type="button" class="rsi-pill neutral" data-rsi="4H" title="4H 차트로 전환"><span class="tf">4H</span><span class="val">—</span><span class="st">…</span><span class="dv"><span class="dl"></span><span class="ds"></span></span></button>
+  <button type="button" class="rsi-pill neutral" data-rsi="1D" title="1D 차트로 전환"><span class="tf">1D</span><span class="val">—</span><span class="st">…</span><span class="dv"><span class="dl"></span><span class="ds"></span></span></button>
+  <button type="button" class="rsi-pill neutral" data-rsi="1W" title="1W 차트로 전환"><span class="tf">1W</span><span class="val">—</span><span class="st">…</span><span class="dv"><span class="dl"></span><span class="ds"></span></span></button>
 </div>
   </div>
   <div class="ov-note" id="ovNote"></div>
@@ -2083,7 +2097,7 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
     { key: '1D', gran: '1D', step: 86400 },
     { key: '1W', gran: '1W', step: 604800, fallbackSpot: '1week' }   // USDT-M 1W 캔들은 상장 이후 13봉뿐 → 14기간 부족 시 Bitget 현물 주봉으로 보완
   ];
-  var RSI = { busy: false, ts: 0, vals: {}, src: {} };
+  var RSI = { busy: false, ts: 0, vals: {}, src: {}, div: {}, candles: {} };
   var CANDLE_URL = 'https://api.bitget.com/api/v2/mix/market/candles?productType=USDT-FUTURES&symbol=BTCUSDT';
   var CANDLE_URL_SPOT = 'https://api.bitget.com/api/v2/spot/market/candles?symbol=BTCUSDT';
 
@@ -2119,14 +2133,236 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
     }
     return out;
   }
+  // =========================================================================
+  // ▲▼ RSI 4단계 다이버전스 (#63484) — radar_core.py scan_divergences 100% 동일 수식 이식
+  //   ① RSI<=30 저점(P1·R1) → ② 반등 → ③ 저점 이탈(low<P1)&RSI>R1(armed) → ④ 가격 반등+RSI>30 복귀 확정 (하락은 완전 대칭)
+  //   + 2중/3중: 연속 같은 방향 확정 피벗이 30캔들 이내 추가 이탈 + RSI 더 높은 저점/더 낮은 고점 + 복귀
+  //   + 30캔들 유지: (마지막봉 - trigger_idx) < 30 인 동안 절대 삭제 금지
+  // =========================================================================
+  var RSI_DIV = { OB: 70.0, OS: 30.0, BOUNCE: 3.0, LOOKBACK: 60, KEEP: 30, MULTI: 30 };
+  function divNewBull(i, c, r, low){
+    return { p1: low, p1_idx: i, p1_ts: c[0], r1: r, r1_idx: i, r1_ts: c[0], bounced: false, armed: false,
+             p2: low, p2_idx: i, p2_ts: c[0], r2: r, armed_idx: i };
+  }
+  function divNewBear(i, c, r, high){
+    return { p1: high, p1_idx: i, p1_ts: c[0], r1: r, r1_idx: i, r1_ts: c[0], bounced: false, armed: false,
+             p2: high, p2_idx: i, p2_ts: c[0], r2: r, armed_idx: i };
+  }
+  function divBullConfirm(i, rsi, candles){
+    if (i < 1) return null;
+    var r = rsi[i], prev = rsi[i - 1];
+    if (r === null || r === undefined || prev === null || prev === undefined || r <= RSI_DIV.OS) return null;
+    if (prev <= RSI_DIV.OS && r > RSI_DIV.OS) return 'cross_above_30';
+    if (r > prev && candles[i][4] > candles[i - 1][4]) return 'turn_up';
+    return null;
+  }
+  function divBearConfirm(i, rsi, candles){
+    if (i < 1) return null;
+    var r = rsi[i], prev = rsi[i - 1];
+    if (r === null || r === undefined || prev === null || prev === undefined || r >= RSI_DIV.OB) return null;
+    if (prev >= RSI_DIV.OB && r < RSI_DIV.OB) return 'cross_below_70';
+    if (r < prev && candles[i][4] < candles[i - 1][4]) return 'turn_down';
+    return null;
+  }
+  function divTrigger(dir, leg, i, c, r, rPrev, ctype){
+    return { dir: dir, p1: leg.p1, p1_ts: leg.p1_ts, p1_idx: leg.p1_idx, r1: leg.r1, r1_ts: leg.r1_ts, r1_idx: leg.r1_idx,
+             p2: leg.p2, p2_ts: leg.p2_ts, p2_idx: leg.p2_idx, r2: leg.r2, armed_idx: leg.armed_idx,
+             trigger_idx: i, trigger_ts: c[0], r_confirm: r, r_prev: rPrev, confirm_type: ctype,
+             degree: 1, chain: null, bars_since: null };
+  }
+  function divMarkDegrees(triggers){
+    var lastB = null, lastS = null;
+    for (var k = 0; k < triggers.length; k++){
+      var t = triggers[k];
+      var prev = t.dir === 'bullish' ? lastB : lastS;
+      t.degree = 1; t.chain = null;
+      if (prev){
+        var gap = t.p2_idx - prev.p2_idx;
+        var ext = t.dir === 'bullish' ? (t.p2 < prev.p2 && t.r2 > prev.r2) : (t.p2 > prev.p2 && t.r2 < prev.r2);
+        if (gap > 0 && gap <= RSI_DIV.MULTI && ext){
+          var chain = (prev.chain && prev.chain.length) ? prev.chain.slice() : [prev];
+          chain.push(t);
+          if (chain.length > 3) chain = chain.slice(chain.length - 3);
+          t.chain = chain;
+          t.degree = chain.length;   // 2중 / 3중
+        }
+      }
+      if (t.dir === 'bullish') lastB = t; else lastS = t;
+    }
+    return triggers;
+  }
+  function divScan(candles, rsi){
+    var n = candles.length, triggers = [], bull = null, bear = null, i, r, c, low, high, ctype;
+    for (i = RSI_PERIOD; i < n; i++){
+      r = rsi[i];
+      if (r === null || r === undefined) continue;
+      c = candles[i]; low = c[3]; high = c[2];
+      // ===== ▲ 상승 다이버전스 =====
+      if (bull !== null && i - bull.r1_idx > RSI_DIV.LOOKBACK) bull = null;
+      if (bull === null){
+        if (r <= RSI_DIV.OS) bull = divNewBull(i, c, r, low);
+      } else if (bull.armed){
+        if (r < bull.r1){
+          if (low < bull.p1) bull = divNewBull(i, c, r, low);
+          else { bull.r1 = r; bull.r1_idx = i; bull.r1_ts = c[0]; bull.bounced = false; bull.armed = false; }
+        } else {
+          if (low < bull.p1 && low < bull.p2){ bull.p2 = low; bull.p2_idx = i; bull.p2_ts = c[0]; bull.r2 = r; }
+          ctype = divBullConfirm(i, rsi, candles);
+          if (ctype){ triggers.push(divTrigger('bullish', bull, i, c, r, rsi[i - 1], ctype)); bull = null; }
+        }
+      } else if (!bull.bounced){
+        if (r < bull.r1){
+          if (low < bull.p1) bull = divNewBull(i, c, r, low);
+          else { bull.r1 = r; bull.r1_idx = i; bull.r1_ts = c[0]; bull.bounced = false; }
+        } else if (low < bull.p1){
+          bull.p1 = low; bull.p1_idx = i; bull.p1_ts = c[0];
+        } else if (r > bull.r1 && (r >= bull.r1 + RSI_DIV.BOUNCE || c[4] > bull.p1)){
+          bull.bounced = true;
+        }
+      } else {
+        if (r < bull.r1){
+          if (low < bull.p1) bull = divNewBull(i, c, r, low);
+          else { bull.r1 = r; bull.r1_idx = i; bull.r1_ts = c[0]; bull.bounced = false; }
+        } else if (low < bull.p1){
+          if (r > bull.r1){
+            bull.armed = true; bull.armed_idx = i; bull.p2 = low; bull.p2_idx = i; bull.p2_ts = c[0]; bull.r2 = r;
+            ctype = divBullConfirm(i, rsi, candles);
+            if (ctype){ triggers.push(divTrigger('bullish', bull, i, c, r, rsi[i - 1], ctype)); bull = null; }
+          } else {
+            bull.p1 = low; bull.p1_idx = i; bull.p1_ts = c[0]; bull.bounced = false;
+          }
+        }
+      }
+      // ===== ▼ 하락 다이버전스 (대칭) =====
+      if (bear !== null && i - bear.r1_idx > RSI_DIV.LOOKBACK) bear = null;
+      if (bear === null){
+        if (r >= RSI_DIV.OB) bear = divNewBear(i, c, r, high);
+      } else if (bear.armed){
+        if (r > bear.r1){
+          if (high > bear.p1) bear = divNewBear(i, c, r, high);
+          else { bear.r1 = r; bear.r1_idx = i; bear.r1_ts = c[0]; bear.bounced = false; bear.armed = false; }
+        } else {
+          if (high > bear.p1 && high > bear.p2){ bear.p2 = high; bear.p2_idx = i; bear.p2_ts = c[0]; bear.r2 = r; }
+          ctype = divBearConfirm(i, rsi, candles);
+          if (ctype){ triggers.push(divTrigger('bearish', bear, i, c, r, rsi[i - 1], ctype)); bear = null; }
+        }
+      } else if (!bear.bounced){
+        if (r > bear.r1){
+          if (high > bear.p1) bear = divNewBear(i, c, r, high);
+          else { bear.r1 = r; bear.r1_idx = i; bear.r1_ts = c[0]; bear.bounced = false; }
+        } else if (high > bear.p1){
+          bear.p1 = high; bear.p1_idx = i; bear.p1_ts = c[0];
+        } else if (r < bear.r1 && (r <= bear.r1 - RSI_DIV.BOUNCE || c[4] < bear.p1)){
+          bear.bounced = true;
+        }
+      } else {
+        if (r > bear.r1){
+          if (high > bear.p1) bear = divNewBear(i, c, r, high);
+          else { bear.r1 = r; bear.r1_idx = i; bear.r1_ts = c[0]; bear.bounced = false; }
+        } else if (high > bear.p1){
+          if (r < bear.r1){
+            bear.armed = true; bear.armed_idx = i; bear.p2 = high; bear.p2_idx = i; bear.p2_ts = c[0]; bear.r2 = r;
+            ctype = divBearConfirm(i, rsi, candles);
+            if (ctype){ triggers.push(divTrigger('bearish', bear, i, c, r, rsi[i - 1], ctype)); bear = null; }
+          } else {
+            bear.p1 = high; bear.p1_idx = i; bear.p1_ts = c[0]; bear.bounced = false;
+          }
+        }
+      }
+    }
+    var pendingArm = null;
+    var legs = [[bull, 'bullish'], [bear, 'bearish']];
+    for (var li = 0; li < 2; li++){
+      var leg = legs[li][0], direction = legs[li][1];
+      if (leg !== null && leg.armed){
+        var cand = { dir: direction, p1: leg.p1, p1_ts: leg.p1_ts, r1: leg.r1, r1_ts: leg.r1_ts,
+                     p2: leg.p2, p2_ts: leg.p2_ts, r2: leg.r2, armed_idx: leg.armed_idx, degree: 1, chain: null };
+        if (pendingArm === null || cand.armed_idx > pendingArm.armed_idx) pendingArm = cand;
+      }
+    }
+    divMarkDegrees(triggers);
+    return { triggers: triggers, pendingArm: pendingArm };
+  }
+  function divAnalyze(candles, rsi){
+    var n = candles.length;
+    var res = divScan(candles, rsi);
+    var triggers = res.triggers, active = [];
+    for (var k = 0; k < triggers.length; k++){
+      var t = triggers[k];
+      t.bars_since = (n - 1) - t.trigger_idx;
+      if (t.bars_since >= 0 && t.bars_since < RSI_DIV.KEEP) active.push(t);   // 30캔들 유지
+    }
+    return { n: n, triggers: triggers, active: active, pendingArm: res.pendingArm };
+  }
+  function divPivots(tr){
+    // 1중: P1→P2 · 2중/3중: 연속 확정 피벗 P1→P2(→P3)
+    if (tr.chain && tr.chain.length >= 2){
+      var ch = tr.chain.slice(-3), out = [];
+      for (var i = 0; i < ch.length; i++) out.push(ch[i].p2_idx);
+      return out;
+    }
+    return [tr.p1_idx, tr.p2_idx];
+  }
+  function divFmtPx(v){
+    if (v >= 1000) return '$' + Math.round(v).toLocaleString('en-US');
+    if (v >= 100) return '$' + Number(v).toFixed(1);
+    return '$' + Number(v).toFixed(2);
+  }
+  function divBadgeInfo(dv){
+    if (!dv) return null;
+    var t = (dv.active && dv.active.length) ? dv.active[dv.active.length - 1] : null;
+    if (t){
+      var bull = t.dir === 'bullish';
+      var arrow = bull ? '▲' : '▼';
+      var dirTxt = bull ? '상승' : '하락';
+      var deg = t.degree || 1;
+      var bars = t.bars_since != null ? t.bars_since : 0;
+      var longT = deg === 1 ? (arrow + ' ' + dirTxt + '다이버') : (arrow + ' ' + deg + '중 ' + dirTxt);
+      var shortT = deg === 1 ? (arrow + dirTxt) : (arrow + deg + '중');
+      var title = arrow + ' ' + dirTxt + ' 다이버전스' + (deg >= 2 ? ' ' + deg + '중' : '') + ' · 확정 ' + bars + '봉 전 · ' +
+        (bull ? '저점 ' : '고점 ') + divFmtPx(t.p2) + (bull ? ' < 직전 ' : ' > 직전 ') + divFmtPx(t.p1) +
+        ' · RSI ' + Number(t.r1).toFixed(1) + '→' + Number(t.r2).toFixed(1) + ' · 30캔들 유지 ' + Math.max(0, RSI_DIV.KEEP - bars) + '봉 남음';
+      return { cls: bull ? 'bull' : 'bear', longT: longT, shortT: shortT, title: title, dir: t.dir, degree: deg, bars: bars, armed: false };
+    }
+    var p = dv.pendingArm;
+    if (p){
+      var b2 = p.dir === 'bullish';
+      var a2 = b2 ? '▲' : '▼';
+      var d2 = b2 ? '상승' : '하락';
+      var ti = a2 + ' ' + d2 + ' 다이버전스 대기 · ' + (b2 ? '저점 ' : '고점 ') + divFmtPx(p.p2) + (b2 ? ' < 직전 ' : ' > 직전 ') + divFmtPx(p.p1) +
+        ' · RSI ' + Number(p.r1).toFixed(1) + '→' + Number(p.r2).toFixed(1) + ' · RSI ' + (b2 ? '30 위' : '70 아래') + ' 복귀 대기';
+      return { cls: (b2 ? 'bull' : 'bear') + ' dim', longT: a2 + ' ' + d2 + ' 대기', shortT: a2 + '대기', title: ti, dir: p.dir, degree: 0, bars: null, armed: true };
+    }
+    return null;
+  }
+  function divSummary(t){
+    if (!t) return null;
+    var isArm = (t.trigger_idx === undefined);
+    return { dir: t.dir, degree: t.degree || 1, barsSince: t.bars_since != null ? t.bars_since : null, trigger_idx: isArm ? null : t.trigger_idx, trigger_ts: isArm ? null : t.trigger_ts,
+             p1: t.p1, p1_idx: isArm ? t.armed_idx : t.p1_idx, p2: t.p2, p2_idx: isArm ? t.armed_idx : t.p2_idx, r1: t.r1, r2: t.r2, r_confirm: isArm ? null : t.r_confirm, armed_idx: t.armed_idx,
+             pivots: isArm ? [t.armed_idx] : divPivots(t), chain: t.chain ? t.chain.length : 0, armed: isArm };
+  }
   function rsiBucket(v){ return v >= 70 ? 'over' : (v <= 30 ? 'under' : 'neutral'); }
   function rsiWord(v){ return v >= 70 ? '과매수' : (v <= 30 ? '과매도' : '중립'); }
   function rsiPill(key){ return document.querySelector('#rsiStrip .rsi-pill[data-rsi="' + key + '"]'); }
-  function rsiPaint(key, v, fail){
+  function rsiSetDiv(p, info){
+    var dv = p.querySelector('.dv'); if (!dv) return;
+    var dl = dv.querySelector('.dl'), ds = dv.querySelector('.ds');
+    p.classList.toggle('has-div', !!info);
+    if (!info){ dv.className = 'dv'; if (dl) dl.textContent = ''; if (ds) ds.textContent = ''; return; }
+    dv.className = 'dv on ' + info.cls;
+    if (dl) dl.textContent = info.longT;
+    if (ds) ds.textContent = info.shortT;
+  }
+  function rsiPaint(key, v, fail, divArg){
     var p = rsiPill(key); if (!p) return;
     var vEl = p.querySelector('.val'), sEl = p.querySelector('.st');
+    var ok = !(v === null || v === undefined || !isFinite(v));
+    var dvd = (divArg !== undefined) ? divArg : (ok ? RSI.div[key] : null);
+    var info = divBadgeInfo(dvd);
     p.classList.remove('over', 'under', 'neutral');
-    if (v === null || v === undefined || !isFinite(v)){
+    rsiSetDiv(p, info);
+    if (!ok){
       p.classList.add('neutral');
       if (vEl) vEl.textContent = '—';
       if (sEl) sEl.textContent = fail ? '연결 지연' : '…';
@@ -2137,7 +2373,7 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
     p.classList.add(rsiBucket(v));
     if (vEl) vEl.textContent = v.toFixed(1);
     if (sEl) sEl.textContent = w;
-    p.setAttribute('title', key + ' RSI(14) ' + v.toFixed(1) + ' · ' + w + ' — 누르면 ' + key + ' 차트로 전환');
+    p.setAttribute('title', key + ' RSI(14) ' + v.toFixed(1) + ' · ' + w + (info ? ' · ' + info.title : '') + ' — 누르면 ' + key + ' 차트로 전환');
   }
   function rsiFetchCandles(gran, limit, spot){
     var base = spot ? CANDLE_URL_SPOT : CANDLE_URL;
@@ -2168,16 +2404,20 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
       });
     }
     return chain.then(function(rows){
-      var v = rsiWilder(rows.map(function(r){ return r[4]; }));
+      var closes = rows.map(function(r){ return r[4]; });
+      var ser = rsiWilderSeries(closes);
+      var v = rsiWilder(closes);
       if (v === null || !isFinite(v)) throw new Error('rsi');
       RSI.vals[item.key] = v;
       RSI.src[item.key] = gotSpot ? 'bitget-spot-' + item.fallbackSpot : 'bitget-futures-' + item.gran;
-      rsiPaint(item.key, v);
+      RSI.candles[item.key] = rows;
+      RSI.div[item.key] = divAnalyze(rows, ser);   // ▲▼ 4단계 다이버전스 + 2중/3중 + 30캔들 유지 (#63484)
+      rsiPaint(item.key, v, false, RSI.div[item.key]);
       return v;
     }).catch(function(){
       var prev = RSI.vals[item.key];
       if (prev !== undefined && prev !== null && isFinite(prev)) rsiPaint(item.key, prev);
-      else rsiPaint(item.key, null, true);
+      else rsiPaint(item.key, null, true, null);
     });
   }
   function fetchRsiStrip(){
@@ -2304,7 +2544,8 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
     for (var i = 0; i < c.length; i++) closes[i] = c[i][4];
     var series = rsiWilderSeries(closes);
     var lv = series[last];
-    rsiSeriesCache = { key: key, series: series, lastVal: (lv === null || lv === undefined || !isFinite(lv)) ? null : lv };
+    var divs = divAnalyze(c, series);   // ▲▼ 4단계 다이버전스 + 2중/3중 + 30캔들 유지 (#63484)
+    rsiSeriesCache = { key: key, series: series, divs: divs, lastVal: (lv === null || lv === undefined || !isFinite(lv)) ? null : lv };
     return rsiSeriesCache;
   }
   function rsiSetHeight(h, persist){
@@ -2364,6 +2605,58 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
       if (!started){ rctx.moveTo(x, y); started = true; } else rctx.lineTo(x, y);
     }
     rctx.stroke();
+
+    // ▲▼ 확정 다이버전스 (30캔들 이내) — P1 → P2 (→ P3) 실선 · 상승 #00e676 / 하락 #ff4d6d · 1.8px + 작은 라벨 (#63484)
+    var dvs = cache.divs;
+    if (dvs && dvs.active && dvs.active.length){
+      // 2중/3중 체인에 포함된 앞 단계 트리거는 겹침 제거(상위 등급 하나만 그림)
+      var divAct = {}, divSkip = {}, dai;
+      for (dai = 0; dai < dvs.active.length; dai++) divAct[dvs.active[dai].trigger_idx] = 1;
+      for (dai = 0; dai < dvs.active.length; dai++){
+        var dat = dvs.active[dai];
+        if (dat.chain && dat.chain.length >= 2){
+          for (var dci = 0; dci < dat.chain.length; dci++){
+            if (dat.chain[dci].trigger_idx !== dat.trigger_idx && divAct[dat.chain[dci].trigger_idx]) divSkip[dat.chain[dci].trigger_idx] = 1;
+          }
+        }
+      }
+      for (var di = 0; di < dvs.active.length; di++){
+        var tr = dvs.active[di];
+        if (divSkip[tr.trigger_idx]) continue;
+        var dBull = tr.dir === 'bullish';
+        var dCol = dBull ? '#00e676' : '#ff4d6d';
+        var pIdx = divPivots(tr), pPts = [], pj, pidx, pv;
+        for (pj = 0; pj < pIdx.length; pj++){
+          pidx = pIdx[pj]; pv = (pidx >= 0 && pidx < series.length) ? series[pidx] : null;
+          if (pv === null || pv === undefined || !isFinite(pv)) continue;
+          pPts.push({ idx: pidx, x: R - (view.right - (pidx + 0.5)) * barW, y: yOf(pv) });
+        }
+        if (pPts.length < 2) continue;
+        rctx.strokeStyle = dCol; rctx.lineWidth = 1.8; rctx.lineJoin = 'round'; rctx.lineCap = 'round'; rctx.setLineDash([]);
+        rctx.beginPath();
+        for (pj = 0; pj < pPts.length; pj++){
+          if (pj === 0) rctx.moveTo(pPts[pj].x, pPts[pj].y); else rctx.lineTo(pPts[pj].x, pPts[pj].y);
+        }
+        rctx.stroke();
+        for (pj = 0; pj < pPts.length; pj++){
+          rctx.beginPath(); rctx.arc(pPts[pj].x, pPts[pj].y, 2.5, 0, Math.PI * 2);
+          rctx.fillStyle = dCol; rctx.fill();
+        }
+        var lp = pPts[pPts.length - 1];
+        if (lp.x > -30 && lp.x < R + 30){
+          var dDeg = tr.degree || 1;
+          var dLab = (dBull ? '▲ ' : '▼ ') + (dDeg >= 3 ? '3중' : (dDeg === 2 ? '2중' : (dBull ? '상승' : '하락')));
+          rctx.font = '800 9.5px ' + FONT;
+          var dtw = rctx.measureText(dLab).width;
+          var dbx = clamp(lp.x - dtw / 2 - 3, 2, Math.max(2, R - dtw - 8));
+          var dby = dBull ? Math.max(2, lp.y - 15) : Math.min(rH - 13, lp.y + 4);
+          rctx.fillStyle = 'rgba(0,0,0,0.8)';
+          rsiRRect(rctx, dbx, dby, dtw + 6, 12, 3); rctx.fill();
+          rctx.fillStyle = dCol; rctx.textAlign = 'left'; rctx.textBaseline = 'top';
+          rctx.fillText(dLab, dbx + 3, dby + 1);
+        }
+      }
+    }
     rctx.restore();
 
     // 우측 가격축(0~100) — 흰색 눈금·라벨·테두리
@@ -2925,12 +3218,32 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
     getRng: function(){ return lastScale ? { pMin: lastScale.rng.pMin, pMax: lastScale.rng.pMax, span: lastScale.rng.pMax - lastScale.rng.pMin } : null; },
     getLive: function(){ return { px: LIVE.px, ok: LIVE.ok, ts: LIVE.ts }; },
     getLabelScale: function(){ return labelZoomScale(); },
-    getRsi: function(){ return { vals: Object.assign({}, RSI.vals), src: Object.assign({}, RSI.src), ts: RSI.ts, busy: RSI.busy }; },
+    getRsi: function(){ return { vals: Object.assign({}, RSI.vals), src: Object.assign({}, RSI.src), ts: RSI.ts, busy: RSI.busy, divKeys: Object.keys(RSI.div) }; },
     getRsiPills: function(){
       return Array.prototype.map.call(document.querySelectorAll('#rsiStrip .rsi-pill'), function(p){
         var r = p.getBoundingClientRect();
-        return { key: p.getAttribute('data-rsi'), cls: p.className, val: p.querySelector('.val').textContent, st: p.querySelector('.st').textContent, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
+        var dv = p.querySelector('.dv');
+        return { key: p.getAttribute('data-rsi'), cls: p.className, val: p.querySelector('.val').textContent, st: p.querySelector('.st').textContent,
+                 div: dv ? dv.textContent : '', divCls: dv ? dv.className : '', title: p.getAttribute('title') || '',
+                 kids: Array.prototype.map.call(p.children, function(k){ var kr = k.getBoundingClientRect(); return { c: k.className, l: Math.round(kr.left), r: Math.round(kr.right), w: Math.round(kr.width), sw: k.scrollWidth }; }),
+                 x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), sl: p.scrollWidth, cw: p.clientWidth };
       });
+    },
+    /* ▲▼ RSI 4단계 다이버전스 (#63484) 검증용 */
+    getRsiDiv: function(key){
+      var out = {};
+      for (var i = 0; i < RSI_LIST.length; i++){
+        var k = RSI_LIST[i].key, d = RSI.div[k];
+        if (key && k !== key) continue;
+        out[k] = d ? { n: d.n, count: d.triggers.length, active: d.active.map(divSummary), pendingArm: d.pendingArm ? divSummary(d.pendingArm) : null } : null;
+      }
+      return key ? out[key] : out;
+    },
+    getRsiDivPanel: function(){
+      var cache = rsiGetSeries();
+      if (!cache || !cache.divs) return null;
+      var d = cache.divs;
+      return { tf: activeTF, n: d.n, count: d.triggers.length, active: d.active.map(divSummary), pendingArm: d.pendingArm ? divSummary(d.pendingArm) : null };
     },
     getCross: function(){ return { on: cross.on, x: cross.x, y: cross.y, pinned: cross.pinned, mode: crossMode }; },
     getPen: function(){ return { on: PEN.on, color: PEN.color, width: PEN.width, strokes: PEN.strokes.length, activePts: PEN.active ? PEN.active.pts.length : 0, ls: (function(){ try { var raw = localStorage.getItem(PEN.lsKey); return raw ? JSON.parse(raw) : null; } catch(e){ return null; } })(), undoDisabled: (function(){ var el = document.getElementById('penUndo'); return el ? !!el.disabled : null; })(), clearDisabled: (function(){ var el = document.getElementById('penClear'); return el ? !!el.disabled : null; })(), countText: (function(){ var el = document.getElementById('penCount'); return el ? el.textContent : null; })(), barDisplay: (function(){ var el = document.getElementById('penBar'); return el ? getComputedStyle(el).display : null; })(), fullscreen: document.body.classList.contains('chart-fs') }; },
@@ -3014,6 +3327,17 @@ body.chart-fs #penBar.on{display:flex;position:relative;z-index:6;margin-top:2px
         pts: pts
       };
     }
+  };
+  // ▲▼ RSI 다이버전스 단위검증용 훅 (#63484) — 합성 캔들로 1·2·3중 / 29봉 유지·만료 확인
+  window.__RSI_DIV_API = {
+    analyze: function(candles, rsi){
+      var ser = rsi || rsiWilderSeries(candles.map(function(c){ return c[4]; }));
+      var d = divAnalyze(candles, ser);
+      return { n: d.n, count: d.triggers.length, active: d.active.map(divSummary), triggers: d.triggers.map(divSummary), pendingArm: d.pendingArm ? divSummary(d.pendingArm) : null };
+    },
+    badge: function(d){ var b = divBadgeInfo(d); return b ? { cls: b.cls, longT: b.longT, shortT: b.shortT, title: b.title, degree: b.degree, armed: b.armed } : null; },
+    pivots: divPivots,
+    consts: { OB: RSI_DIV.OB, OS: RSI_DIV.OS, BOUNCE: RSI_DIV.BOUNCE, LOOKBACK: RSI_DIV.LOOKBACK, KEEP: RSI_DIV.KEEP, MULTI: RSI_DIV.MULTI }
   };
   resize(true);
   setTF('1D');
